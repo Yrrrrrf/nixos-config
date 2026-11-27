@@ -1,8 +1,5 @@
 {...}: {
-  flake.nixosModules.llms = {
-    pkgs,
-    ...
-  }: {
+  flake.nixosModules.llms = {pkgs, ...}: {
     services.ollama = {
       enable = true;
       host = "0.0.0.0";
@@ -15,14 +12,9 @@
     };
 
     # Allow rpi5 (192.168.100.167) to query Ollama over LAN on TCP 11434.
-    networking.firewall = {
-      extraCommands = ''
-        iptables -A nixos-fw -p tcp -s 192.168.100.167 --dport 11434 -j nixos-fw-accept
-      '';
-      extraStopCommands = ''
-        iptables -D nixos-fw -p tcp -s 192.168.100.167 --dport 11434 -j nixos-fw-accept || true
-      '';
-    };
+    networking.firewall.extraInputRules = ''
+      ip saddr 192.168.100.167 tcp dport 11434 accept
+    '';
 
     environment.systemPackages = [
       # Upstream nixpkgs has a stale FOD hash for n8n 2.39.6 after pnpm_11

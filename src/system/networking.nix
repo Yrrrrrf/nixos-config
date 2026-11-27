@@ -37,6 +37,8 @@
         };
       };
 
+      nftables.enable = true;
+
       # NAT sharing USB-ethernet uplink → wifi clients.
       # Layer 3, agnostic to wifi backend — keeps working.
       nat = {
