@@ -10,6 +10,6 @@
     email = "fer.rezac@outlook.com";
     wallpaper = ./wallpaper.jpg;
     profileImage = ./profile.png;
-    hashedPassword = "$6$w30PuhD8HJNMxx6D$wjIJOh8G8QslMq0jtqRjiStfiUNIdcR5ShRqVzTO5dRYc1ZKSTD8QaUdvnPA1OwXGUy744N.m//OcHCshpLUR/";
+    hashedPassword = "$6$oTkf6aDfW8YUyPil$e8Un95cKBYpyeA45obKTGhbvfb2fPHZWjA.43u72nzhMkI/NoLBmSV4auk09q9hhPCuwP8kPD/vcz/MX2qvQL.";
   };
 }
