@@ -16,15 +16,6 @@
               postPatch =
                 (old.postPatch or "")
                 + ''
-                                  substituteInPlace kernel-open/nvidia/os-interface.c \
-                                    --replace-fail 'strncpy(buf, current->comm, len - 1);' 'strscpy(buf, current->comm, len);'
-                                  substituteInPlace kernel-open/nvidia/linux_nvswitch.c \
-                                    --replace-fail 'strncpy(regkey_val, regkey_val_start, regkey_val_len);' 'memcpy(regkey_val, regkey_val_start, regkey_val_len);' \
-                                    --replace-fail 'return strncpy(dest, src, length);' 'strscpy(dest, src, length); return dest;'
-                                  substituteInPlace kernel-open/nvidia-modeset/nvidia-modeset-linux.c \
-                                    --replace-fail 'return strncpy(dest, src, n);' 'strscpy(dest, src, n); return dest;'
-                                  substituteInPlace kernel-open/nvidia-uvm/uvm_pmm_gpu.c \
-                                    --replace-fail 'strncpy(chunk_split_cache[level].name, "uvm_gpu_chunk_t", sizeof(chunk_split_cache[level].name) - 1);' 'strscpy(chunk_split_cache[level].name, "uvm_gpu_chunk_t", sizeof(chunk_split_cache[level].name));'
                                   substituteInPlace kernel-open/nvidia-uvm/uvm_hmm.c \
                                     --replace-fail '(vma->vm_flags & VM_SPECIAL)' '(vma->vm_flags & (VM_IO | VM_DONTEXPAND | VM_PFNMAP | VM_MIXEDMAP))' \
                                     --replace-fail 'is_vm_hugetlb_page(vma)' 'vma_is_hugetlb(vma)'
