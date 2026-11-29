@@ -19,7 +19,6 @@
         discord
         rnote
         cheese
-        steam
         tetro-tui
       ];
     creative = pkgs:

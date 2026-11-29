@@ -1,9 +1,5 @@
 {...}: {
-  flake.nixosModules.nvidia = {
-    config,
-    pkgs,
-    ...
-  }: {
+  flake.nixosModules.nvidia = {config, ...}: {
     hardware = {
       graphics.enable = true;
 
@@ -114,12 +110,6 @@
           };
       };
     };
-
-    programs.nix-ld.libraries = with pkgs; [
-      linuxPackages.nvidia_x11
-      cudaPackages.cudatoolkit
-      cudaPackages.cudnn
-    ];
 
     services.udev.extraRules = ''
       SUBSYSTEM=="drm", KERNEL=="card*", KERNELS=="0000:65:00.0", SYMLINK+="dri/igpu"

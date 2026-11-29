@@ -1,19 +1,19 @@
 {...}: {
   flake.nixosModules.podman = {
+    config,
     pkgs,
     lib,
     user,
     ...
   }: {
-    options.services.podman.enable = lib.mkEnableOption "Enable Podman services";
+    options.services.podman.enable = lib.mkEnableOption "Enable Podman services" // {default = true;};
 
-    config = {
-      services.podman.enable = true;
-
+    config = lib.mkIf config.services.podman.enable {
       virtualisation.podman = {
         enable = true;
         dockerCompat = true;
         dockerSocket.enable = true;
+        defaultNetwork.settings.dns_enabled = true;
         autoPrune = {
           enable = true;
           dates = "weekly";
@@ -25,7 +25,7 @@
       environment.systemPackages = with pkgs; [
         podman-compose
         podman-tui
-        kubernetes
+        kubectl
         traefik
         lazydocker
       ];

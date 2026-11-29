@@ -6,6 +6,17 @@
       withUWSM = true;
     };
 
+    programs.steam.enable = true;
+
+    xdg.portal = {
+      enable = true;
+      extraPortals = [pkgs.xdg-desktop-portal-gtk];
+      config.common.default = [
+        "hyprland"
+        "gtk"
+      ];
+    };
+
     security.pam.services.hyprlock = {};
     security.pam.services.login.enableGnomeKeyring = true;
     services.gnome.gnome-keyring.enable = true;
@@ -25,15 +36,6 @@
     ];
 
     services.swayosd.enable = true;
-
-    xdg.portal = {
-      enable = true;
-      config.common.default = [
-        "hyprland"
-        "gtk"
-      ];
-      extraPortals = [pkgs.xdg-desktop-portal-gtk];
-    };
 
     wayland.windowManager.hyprland = {
       enable = true;
@@ -60,14 +62,12 @@
       libnotify
       cosmic-files
       cosmic-icons
-      swayosd
       waybar
       hypridle
       hyprlock
       dunst
       hyprshot
       seahorse
-      gcr
       herdr-desktop
     ];
 
