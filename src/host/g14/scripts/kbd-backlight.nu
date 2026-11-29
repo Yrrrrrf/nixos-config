@@ -10,20 +10,6 @@ def current []: nothing -> int {
         open $SYS_PATH | str trim | into int
     } catch { 0 }
 }
-# Compute next level name (clamped, no wrap).
-def step [direction: string]: nothing -> string {
-    let now = (current)
-    let next_idx = (match $direction {
-        "up" => {
-            if $now < 3 { $now + 1 } else { 3 }
-        }
-        "down" => {
-            if $now > 0 { $now - 1 } else { 0 }
-        }
-        _ => $now
-    })
-    $LEVELS | get $next_idx
-}
 # Level int → presentation record. Different icons per level so the
 # bar visually reflects state, not a static glyph.
 def meta [level: int]: nothing -> record { match $level {

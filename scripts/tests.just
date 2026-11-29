@@ -22,7 +22,7 @@ ui:
 [group("Test")]
 all: health bench ui
 
-[doc("Run UI benchmarks selectively (e.g. just bench-ui, just bench-ui brightness)")]
+[doc("Run UI benchmarks selectively (e.g. just bench-ui, just bench-ui volume)")]
 [group("Test")]
 bench-ui feature="":
     @ {{test-cmd}} -c "nu tests/bench-ui.nu {{feature}}"

@@ -5,9 +5,9 @@ use _shared.nu *
 def state []: nothing -> record {
     let raw = (capture { wpctl get-volume @DEFAULT_AUDIO_SINK@ })
     let muted = ($raw | str contains "MUTED")
-    let pct = (
+    let pct = (try {
         $raw | parse -r 'Volume: (?P<v>[0-9.]+)' | get v.0 | into float | $in * 100 | math round | into int
-    )
+    } catch { 0 })
     {
         pct: $pct
         muted: $muted
@@ -21,7 +21,7 @@ def meta [pct: int, muted: bool]: nothing -> record {
         level3 $pct "󰕾" "󰖀" "󰕿" | merge {desc: "Scroll to adjust, click to mute"}
     }
 }
-def get_waybar [] {
+def get_waybar []: nothing -> string {
     let s = (state)
     let m = (meta $s.pct $s.muted)
     status $"($m.icon) ($s.pct)%" $m.desc $m.class

@@ -2,14 +2,11 @@
 # layout.nu — Keyboard layout switcher (Hyprland).
 # Bar shows country code only; tooltip carries the full keymap name.
 use _shared.nu *
-# Get the main keyboard device name.
-def keyboard_name []: nothing -> string {
-    hyprctl devices -j | from json | get keyboards | where main == true | get 0?.name | default "asus-keyboard"
-}
-# Active keymap name from hyprctl.
-def keymap []: nothing -> string {
-    let name = (keyboard_name)
-    hyprctl devices -j | from json | get keyboards | where name == $name | get 0?.active_keymap | default "Unknown"
+# Read main keyboard {name, active_keymap} in a single hyprctl call.
+def main_kb []: nothing -> record {
+    try {
+        hyprctl devices -j | from json | get keyboards | where main == true | get 0? | default {}
+    } catch { {} }
 }
 # Reduce keymap names to country codes.
 def country [name: string]: nothing -> string {
@@ -20,14 +17,15 @@ def country [name: string]: nothing -> string {
     }
 }
 def main [--get, --change]: nothing -> nothing {
-    let kb = (keyboard_name)
+    let kb = (main_kb)
+    let name = ($kb.name? | default "asus-keyboard")
     if $change {
-        run_silent { hyprctl switchxkblayout $kb next }
-        let now = (keymap)
+        run_silent { hyprctl switchxkblayout $name next }
+        let now = ((main_kb).active_keymap? | default "Unknown")
         let code = (country $now)
         osd $"Kbd set: ($code)" "input-keyboard"
     } else {
-        let now = (keymap)
+        let now = ($kb.active_keymap? | default "Unknown")
         let code = (country $now)
         status $"⌨ ($code)" $now ($code | str downcase)
     }

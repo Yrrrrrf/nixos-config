@@ -193,7 +193,7 @@ local app_binds = {
   ["escape"]          = "layout --change",
   ["ALT + S"]         = "screenshot --region",
   ["ALT + SHIFT + S"] = "screenshot --screen",
-  ["ALT + V"]         = "clipboard --pick",
+  ["ALT + V"]         = 'walker --provider clipboard --placeholder "Clipboard:"',
 }
 for keys, cmd in pairs(app_binds) do hl.bind(chord(keys), exec(cmd)) end
 
@@ -247,8 +247,8 @@ for key, cmd in pairs({
   XF86AudioRaiseVolume  = "volume --up",
   XF86AudioLowerVolume  = "volume --down",
   XF86AudioMute         = "volume --mute",
-  XF86MonBrightnessUp   = "brightness --up",
-  XF86MonBrightnessDown = "brightness --down",
+  XF86MonBrightnessUp   = "swayosd-client --brightness raise",
+  XF86MonBrightnessDown = "swayosd-client --brightness lower",
   XF86AudioMicMute      = "mic --toggle",
 }) do
   hl.bind(key, exec(cmd), hw_flags)

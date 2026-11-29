@@ -13,11 +13,6 @@ def cases [] { [
         args: ["--get"]
     }
     {
-        name: "brightness"
-        cmd: "brightness"
-        args: ["--get"]
-    }
-    {
         name: "layout"
         cmd: "layout"
         args: ["--get"]
@@ -30,11 +25,6 @@ def cases [] { [
     {
         name: "kbd-backlight"
         cmd: "kbd-backlight"
-        args: ["--get"]
-    }
-    {
-        name: "battery"
-        cmd: "battery"
         args: ["--get"]
     }
 ] }

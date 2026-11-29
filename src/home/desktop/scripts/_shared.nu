@@ -1,14 +1,6 @@
 # _shared.nu — Generic helpers for waybar-facing scripts.
 # Resolved at runtime from ~/.local/bin/ where every executable lands,
 # so g14 scripts import this identically to desktop scripts.
-# Build a compact JSON record for waybar.
-# Convention: { text, tooltip, class } — each carries DIFFERENT information.
-#   text    = bar display (icon + minimal state)
-#   tooltip = expansion (description, available actions — NOT a restatement)
-#   class   = CSS hook (lowercase state token)
-export def as_json [data: record]: nothing -> string {
-    $data | to json -r
-}
 # Send a desktop notification.
 # title = the config being changed     ("Power Profile")
 # body  = the change itself            ("Switched to Performance")
@@ -41,9 +33,9 @@ export def level3 [pct: int, high: string, med: string, low: string]: nothing ->
         {icon: $low, class: "low"}
     }
 }
-# Emit a waybar-JSON status line.
+# Emit a waybar-JSON status line: { text, tooltip, class }.
 export def status [text: string, tooltip: string, class: string = ""]: nothing -> string {
-    as_json { text: $text, tooltip: $tooltip, class: $class }
+    { text: $text, tooltip: $tooltip, class: $class } | to json -r
 }
 # Custom OSD message + icon, optional progress bar (0.0..1.0). Fire-and-forget.
 export def osd [message: string, icon: string, --progress: float] {

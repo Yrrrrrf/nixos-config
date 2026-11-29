@@ -12,7 +12,7 @@ def ensure_dir []: nothing -> string {
     mkdir $dir
     $dir
 }
-def main [--region, --screen] {
+def main [--region, --screen]: nothing -> nothing {
     let dir = (ensure_dir)
     if $region {
         notify "Screenshot" "Select a region to capture"

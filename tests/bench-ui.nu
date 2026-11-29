@@ -1,10 +1,12 @@
 #!/usr/bin/env nu
 # tests/bench-ui.nu — Comprehensive UI component benchmarking.
 use _lib.nu *
+const LIB_DIR = "src/home/desktop/scripts"
 # Snapshot the current state token from a script.
 def snap [cmd: string, ...args: string]: nothing -> string {
+    let lib = ($LIB_DIR | path expand)
     let out = if ($cmd | str ends-with ".nu") {
-        (run-external nu $cmd ...$args | complete)
+        (do { ^nu -I $lib $cmd ...$args } | complete)
     } else {
         (run-external $cmd ...$args | complete)
     }
@@ -15,8 +17,9 @@ def snap [cmd: string, ...args: string]: nothing -> string {
 }
 # Execute a script action and return exit code.
 def act [cmd: string, ...args: string]: nothing -> int {
+    let lib = ($LIB_DIR | path expand)
     if ($cmd | str ends-with ".nu") {
-        (run-external nu $cmd ...$args | complete).exit_code
+        (do { ^nu -I $lib $cmd ...$args } | complete).exit_code
     } else {
         (run-external $cmd ...$args | complete).exit_code
     }
@@ -24,16 +27,14 @@ def act [cmd: string, ...args: string]: nothing -> int {
 def main [feature?: string, --quick] {
     let scripts = {
         volume: "src/home/desktop/scripts/volume.nu"
-        brightness: "src/home/desktop/scripts/brightness.nu"
         layout: "src/home/desktop/scripts/layout.nu"
         mic: "src/home/desktop/scripts/mic.nu"
-        clipboard: "src/home/desktop/scripts/clipboard.nu"
         gpu_mode: "src/host/g14/scripts/gpu-mode.nu"
         kbd_backlight: "src/host/g14/scripts/kbd-backlight.nu"
     }
     if $feature == null {
         print "Usage: bench-ui <feature|all>"
-        print "Features: volume, brightness, layout, mic, clipboard, gpu-mode, kbd-backlight"
+        print "Features: volume, layout, mic, gpu-mode, kbd-backlight"
         return
     }
     let run_all = ($feature == "all")
@@ -63,25 +64,6 @@ def main [feature?: string, --quick] {
                 (check $"Mute toggle: ($start_mute) -> ($toggled)" ($toggled != $start_mute) "state did not flip")
                 (check $"Restore state: ($restored)" ($restored == $start_mute) $"got ($restored), want ($start_mute)")
                 (check $"Reset to original volume ($original_pct)%" ($cleanup == 0) "reset failed")
-            ]
-        }
-    }
-    # Brightness: Linear backlight sweep.
-    if $run_all or $feature == "brightness" {
-        audit "Display Backlight" "yellow_bold" {
-            let script = $scripts.brightness
-            let original = (snap $script)
-            let original_pct = ($original | parse -r ".* (\\d+)%" | get -o 0.capture | default "50")
-            
-            for i in [0 50 100 0] {
-                act $script "--set" ($i | into string) | ignore
-                sleep 50ms
-            }
-            
-            let cleanup = (act $script "--set" $original_pct)
-            [
-                (check "Hardware sweep 0% -> 100% -> 0%" true "")
-                (check $"Reset to original brightness ($original_pct)%" ($cleanup == 0) "reset failed")
             ]
         }
     }
@@ -122,16 +104,6 @@ def main [feature?: string, --quick] {
             [
                 (check $"Toggle mute: ($before) -> ($mid)" ($mid != $before) "state did not flip")
                 (check $"Restore state: ($after)" ($after == $before) $"got ($after), want ($before)")
-            ]
-        }
-    }
-    # Clipboard: Verification of UI picker.
-    if $feature == "clipboard" {
-        audit "Clipboard Manager" "magenta_bold" {
-            let script = $scripts.clipboard
-            let ex = (act $script "--pick")
-            [
-                (check "Invoke interactive history picker (Walker)" ($ex == 0) "picker failed")
             ]
         }
     }

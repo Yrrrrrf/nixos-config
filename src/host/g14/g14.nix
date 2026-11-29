@@ -61,23 +61,17 @@
     # via `lib.optional (host ? homeExtras) host.homeExtras`. Hosts that omit
     # this field cause no error.
     homeExtras = {...}: {
-      home.file = {
-        ".local/bin/kbd-backlight" = {
-          source = ./scripts/kbd-backlight.nu;
-          executable = true;
+      home.file =
+        (inputs.self.lib.mkNuScripts ./scripts)
+        // {
+          # Lua version — loaded by hyprland.lua via pcall(require, "host-extras")
+          ".config/hypr/host-extras.lua".text = ''
+            -- G14-specific Hyprland 0.55+ binds
+            hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("kbd-backlight --up"),   { locked = true, repeating = true })
+            hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("kbd-backlight --down"), { locked = true, repeating = true })
+            hl.bind("XF86Launch4",           hl.dsp.exec_cmd("gpu-mode --change"))
+          '';
         };
-        ".local/bin/gpu-mode" = {
-          source = ./scripts/gpu-mode.nu;
-          executable = true;
-        };
-        # Lua version — loaded by hyprland.lua via pcall(require, "host-extras")
-        ".config/hypr/host-extras.lua".text = ''
-          -- G14-specific Hyprland 0.55+ binds
-          hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("kbd-backlight --up"),   { locked = true, repeating = true })
-          hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("kbd-backlight --down"), { locked = true, repeating = true })
-          hl.bind("XF86Launch4",           hl.dsp.exec_cmd("gpu-mode --change"))
-        '';
-      };
     };
   };
 
