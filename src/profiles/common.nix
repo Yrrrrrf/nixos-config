@@ -1,6 +1,7 @@
 {...}: {
   flake.homeModules.common = {
     pkgs,
+    lib,
     config,
     inputs,
     user,
@@ -12,6 +13,10 @@
     home.homeDirectory = user.homeDirectory;
     home.stateVersion = inputs.self.lib.stateVersion;
     home.sessionPath = ["${config.home.homeDirectory}/.local/bin"];
+
+    # Forward home.sessionVariables to systemd --user (UWSM / Hyprland / GUI apps).
+    systemd.user.sessionVariables =
+      lib.mapAttrs (_: lib.mkDefault) (builtins.removeAttrs config.home.sessionVariables ["LD_LIBRARY_PATH"]);
 
     programs.git = {
       enable = true;
