@@ -9,7 +9,8 @@
       environmentVariables = config.home.sessionVariables;
       # Basic configuration
       extraEnv = ''
-        $env.PATH = (${lib.hm.nushell.toNushell {} config.home.sessionPath} ++ ($env.PATH | split row (char esep)) | uniq)
+        use std/util "path add"
+        ${lib.concatMapStringsSep "\n" (p: "path add ${lib.hm.nushell.toNushell {} p}") config.home.sessionPath}
       '';
       extraConfig = ''
         $env.config.show_banner = false

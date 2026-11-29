@@ -33,13 +33,11 @@
 
     home.sessionVariables = {
       AQ_DRM_DEVICES = "/dev/dri/igpu:/dev/dri/dgpu";
-      LD_LIBRARY_PATH = lib.makeLibraryPath ((libs.gui pkgs) ++ [pkgs.systemd pkgs.fontconfig]);
       PKG_CONFIG_PATH = lib.makeSearchPath "lib/pkgconfig" ((libs.build pkgs) ++ (dev.build pkgs));
     };
 
     home.packages =
-      (libs.gui pkgs)
-      ++ (cli.net pkgs)
+      (cli.net pkgs)
       ++ (cli.archive pkgs)
       ++ (cli.bench pkgs)
       ++ (cli.rust-dev pkgs)

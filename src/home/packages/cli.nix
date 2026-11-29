@@ -11,7 +11,6 @@
       ];
     view = pkgs:
       with pkgs; [
-        bat
         hexyl
         glow
       ];
@@ -35,18 +34,16 @@
       ];
     system = pkgs:
       with pkgs; [
-        btop-cuda
+        btop
         bottom
         procs
         dust
-        fastfetch
         impala # iwd TUI — needed in every profile for wifi recovery
         bluetui
       ];
     net = pkgs:
       with pkgs; [
         xh
-        hurl
         gping
         bandwhich
         killport

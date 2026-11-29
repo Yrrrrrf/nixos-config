@@ -9,14 +9,12 @@
         wayland
         libxkbcommon
         libglvnd
-        libGL
         alsa-lib
         glib
       ];
     build = pkgs:
       with pkgs; [
         systemd.dev
-        pkg-config
         alsa-lib.dev
         wayland.dev
         fontconfig.dev

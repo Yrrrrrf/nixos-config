@@ -18,7 +18,7 @@
     # Keep values as plain Nix strings (no POSIX shell syntax like $HOME or ${VAR:-...}):
     # environment.d and Nushell's env.nu do not evaluate POSIX expansions.
     systemd.user.sessionVariables =
-      lib.mapAttrs (_: lib.mkDefault) (builtins.removeAttrs config.home.sessionVariables ["LD_LIBRARY_PATH"]);
+      lib.mapAttrs (_: lib.mkDefault) config.home.sessionVariables;
 
     programs.git = {
       enable = true;
