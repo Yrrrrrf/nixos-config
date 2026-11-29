@@ -1,6 +1,6 @@
 import "_shared.just"
 
-test-cmd := "nix develop ./tests -c nu"
+test-cmd := "nix develop .#test -c nu"
 
 [doc("Run health audits (e.g. just health, just health ram)")]
 [group("Test")]
@@ -20,7 +20,7 @@ ui:
 
 [doc("Run everything")]
 [group("Test")]
-all: health bench ui
+all: health bench
 
 [doc("Run UI benchmarks selectively (e.g. just bench-ui, just bench-ui volume)")]
 [group("Test")]

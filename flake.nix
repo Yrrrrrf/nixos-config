@@ -10,13 +10,20 @@
     home-manager.url = "github:nix-community/home-manager/release-26.05";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    nixos-hardware.url = "github:NixOS/nixos-hardware";
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
     # agenix.url = "github:ryantm/agenix";
     # agenix.inputs.nixpkgs.follows = "nixpkgs";
-    stylix.url = "github:nix-community/stylix/release-26.05";
+    stylix = {
+      url = "github:nix-community/stylix/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
 
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
@@ -43,6 +50,23 @@
         inputs.home-manager.flakeModules.home-manager
         (inputs.import-tree ./src)
       ];
+
+      perSystem = {pkgs, ...}: {
+        devShells.test = pkgs.mkShell {
+          buildInputs = with pkgs; [
+            nushell
+            fio
+            memtester
+            iw
+            iperf3
+            iputils
+            iwd
+            mesa-demos
+            pciutils
+            smartmontools
+          ];
+        };
+      };
     };
 
   nixConfig = {

@@ -7,7 +7,7 @@ dir := justfile_directory()
 [doc("Format all files")]
 [group("CI")]
 fmt:
-    alejandra . o+e | head -n 1
+    alejandra . o+e| head -n 1
 
 [doc("Check the configuration for errors")]
 [group("CI")]
@@ -48,6 +48,4 @@ lock:
 status:
     @echo "Repo: {{ dir }}"
     @echo "Files NOT owned by {{ user }}:"
-    @fd . {{ dir }} --type f --hidden --exclude .git \
-        -x stat -c '%U:%G %a %n' {} \; \
-        | rg -v "^{{ user }}:" || echo "  ✓ all clean"
+    @let bad = (fd . {{ dir }} --type f --hidden --exclude .git -x stat -c '%U:%G %a %n' {} | lines | where { |l| not ($l | str starts-with "{{ user }}:") }); if ($bad | is-empty) { print "  ✓ all clean" } else { $bad | str join (char nl) | print }

@@ -5,7 +5,7 @@ import "_shared.just"
 git-bloat:
     @git rev-list --objects --all \
       | git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' \
-      | rg '^blob' | sort -k3 -n -r | head -20
+      | rg '^blob' | ^sort -k3 -n -r | head -20
 
 [doc("Repo size")]
 [group("git")]

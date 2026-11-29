@@ -18,7 +18,7 @@ update:
 [doc("Garbage collect old generations (keeps last 7 days)")]
 [group("NixOS")]
 clean:
-    nh clean all
+    nh clean all --keep 5 --keep-since 7d
 
 [doc("List all generations")]
 [group("NixOS")]
