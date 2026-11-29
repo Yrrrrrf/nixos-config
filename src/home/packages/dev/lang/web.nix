@@ -6,7 +6,8 @@
         scope = "source.ts";
         file-types = [
           "ts"
-          "tsx"
+          "mts"
+          "cts"
         ];
         roots = [
           "package.json"
@@ -27,12 +28,34 @@
         };
       }
       {
+        name = "tsx";
+        scope = "source.tsx";
+        file-types = ["tsx"];
+        roots = [
+          "package.json"
+          "tsconfig.json"
+        ];
+        comment-token = "//";
+        lsp = {
+          name = "typescript-language-server";
+          args = ["--stdio"];
+        };
+        formatter = {
+          command = "biome";
+          args = [
+            "format"
+            "--stdin-file-path"
+            "a.tsx"
+          ];
+        };
+      }
+      {
         name = "javascript";
         scope = "source.js";
         file-types = [
           "js"
           "mjs"
-          "jsx"
+          "cjs"
         ];
         roots = [
           "package.json"
@@ -49,6 +72,28 @@
             "format"
             "--stdin-file-path"
             "a.js"
+          ];
+        };
+      }
+      {
+        name = "jsx";
+        scope = "source.jsx";
+        file-types = ["jsx"];
+        roots = [
+          "package.json"
+          "jsconfig.json"
+        ];
+        comment-token = "//";
+        lsp = {
+          name = "typescript-language-server";
+          args = ["--stdio"];
+        };
+        formatter = {
+          command = "biome";
+          args = [
+            "format"
+            "--stdin-file-path"
+            "a.jsx"
           ];
         };
       }
