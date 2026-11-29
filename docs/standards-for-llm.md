@@ -127,9 +127,9 @@ $chosen | cliphist decode | wl-copy out> /dev/null err> /dev/null
   path add ($env.HOME | path join ".local/bin")   # prepends (higher precedence) by default
   ```
   Manual form (no stdlib dep) is also fine: `$env.PATH = ($env.PATH | split row (char esep) | prepend $p | uniq)`.
-- **Home-Manager gotcha:** Nushell does **not** source HM's POSIX `hm-session-vars.sh`, so
-  `home.sessionPath` / `home.sessionVariables` do **not** automatically reach `nu`. A manual `$env.PATH`
-  line in `programs.nushell.extraEnv` is doing real work — don't delete it thinking sessionPath covers it.
+- **Home-Manager gotcha:** Nushell does **not** source HM's POSIX `hm-session-vars.sh`.
+  - `home.sessionPath` does **not** automatically reach `nu` — keep the manual `$env.PATH` line in `programs.nushell.extraEnv`.
+  - `home.sessionVariables` **are** forwarded explicitly via `programs.nushell.environmentVariables` (and `systemd.user.sessionVariables` in `common.nix`), so keep their values as plain Nix strings (no POSIX shell syntax like `$HOME` or `${VAR:-...}`).
 - **Set config keys individually**, never wholesale: assigning `$env.config = { … }` drops every key not
   in the new record (Nushell then re-merges internal defaults). Prefer:
   ```nu

@@ -30,7 +30,7 @@
 
     home.sessionVariables = {
       AQ_DRM_DEVICES = "/dev/dri/igpu:/dev/dri/dgpu";
-      LD_LIBRARY_PATH = lib.makeLibraryPath (libs.build pkgs);
+      LD_LIBRARY_PATH = lib.makeLibraryPath ((libs.gui pkgs) ++ [pkgs.systemd pkgs.fontconfig]);
       PKG_CONFIG_PATH = lib.makeSearchPath "lib/pkgconfig" ((libs.build pkgs) ++ (dev.build pkgs));
     };
 
