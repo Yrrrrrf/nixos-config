@@ -6,11 +6,12 @@
       file-types = ["sql" "dsql"];
       comment-token = "--";
       lsp = "sqls";
+      formatter = "sleek";
       block-comment-tokens = {
         start = "/*";
         end = "*/";
       };
     };
-    extraPackages = pkgs: [pkgs.sqls];
+    extraPackages = pkgs: with pkgs; [sqls sleek];
   };
 }

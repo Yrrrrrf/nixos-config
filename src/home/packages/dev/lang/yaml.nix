@@ -8,11 +8,16 @@
         "yml"
         "yaml"
       ];
+      comment-token = "#";
+      lsp = {
+        name = "yaml-language-server";
+        args = ["--stdio"];
+      };
       formatter = {
         command = "yamlfmt";
         args = ["-in"];
       };
     };
-    extraPackages = pkgs: [pkgs.yamlfmt];
+    extraPackages = pkgs: with pkgs; [yaml-language-server yamlfmt];
   };
 }
