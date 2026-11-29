@@ -8,6 +8,7 @@
   flake.homeModules.dev = {
     pkgs,
     lib,
+    config,
     inputs,
     ...
   }: let
@@ -27,6 +28,8 @@
     };
 
     xdg.configFile = lib.foldl' (a: l: a // (l.helix.queries or {})) {} langs;
+
+    home.sessionPath = map (p: "${config.home.homeDirectory}/${p}") (lib.concatMap (l: l.sessionPath or []) langs);
 
     home.sessionVariables = {
       AQ_DRM_DEVICES = "/dev/dri/igpu:/dev/dri/dgpu";

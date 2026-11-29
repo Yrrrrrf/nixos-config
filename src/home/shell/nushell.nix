@@ -1,11 +1,15 @@
 {...}: {
-  flake.homeModules.nushell = {config, ...}: {
+  flake.homeModules.nushell = {
+    config,
+    lib,
+    ...
+  }: {
     programs.nushell = {
       enable = true;
       environmentVariables = config.home.sessionVariables;
       # Basic configuration
       extraEnv = ''
-        $env.PATH = ($env.PATH | split row (char esep) | prepend ($env.HOME | path join ".local/bin") | uniq)
+        $env.PATH = (${lib.hm.nushell.toNushell {} config.home.sessionPath} ++ ($env.PATH | split row (char esep)) | uniq)
       '';
       extraConfig = ''
         $env.config.show_banner = false

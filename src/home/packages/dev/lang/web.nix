@@ -132,5 +132,6 @@
         deno
         typescript-go
       ];
+    sessionPath = [".bun/bin"];
   };
 }

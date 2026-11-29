@@ -4,7 +4,7 @@
     default = {};
   };
   config.flake.lib.pkgsets.dev = {
-    build = pkgs: with pkgs; [pkg-config gcc openssl.dev devenv secretspec libsecret];
+    build = pkgs: with pkgs; [pkg-config gcc openssl.dev devenv secretspec libsecret.dev];
     ides = pkgs: with pkgs; [vscode jetbrains-toolbox antigravity-ide zed-editor];
   };
 

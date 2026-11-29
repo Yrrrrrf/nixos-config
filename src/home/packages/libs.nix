@@ -19,7 +19,7 @@
         pkg-config
         alsa-lib.dev
         wayland.dev
-        fontconfig
+        fontconfig.dev
       ];
   };
 }

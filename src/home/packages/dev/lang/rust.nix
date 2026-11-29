@@ -21,5 +21,6 @@
         (lib.hiPrio rustfmt)
         rustup
       ];
+    sessionPath = [".cargo/bin"];
   };
 }
