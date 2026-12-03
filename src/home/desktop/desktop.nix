@@ -20,7 +20,7 @@
     security.pam.services.hyprlock = {};
     security.pam.services.login.enableGnomeKeyring = true;
     services.gnome.gnome-keyring.enable = true;
-    services.dbus.packages = [pkgs.gcr];
+    services.dbus.packages = [pkgs.gcr_4];
   };
 
   flake.homeModules.desktop = {

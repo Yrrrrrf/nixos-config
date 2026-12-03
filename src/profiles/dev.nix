@@ -34,6 +34,8 @@
     home.sessionVariables = {
       AQ_DRM_DEVICES = "/dev/dri/igpu:/dev/dri/dgpu";
       PKG_CONFIG_PATH = lib.makeSearchPath "lib/pkgconfig" ((libs.build pkgs) ++ (dev.build pkgs));
+      LIBRARY_PATH = lib.makeLibraryPath (libs.gui pkgs);
+      RUSTFLAGS = "-C link-arg=-Wl,-rpath,${lib.makeLibraryPath (libs.gui pkgs)}";
     };
 
     home.packages =

@@ -8,7 +8,9 @@
       with pkgs; [
         wayland
         libxkbcommon
+        libxcb
         libglvnd
+        vulkan-loader
         alsa-lib
         glib
       ];
@@ -18,6 +20,7 @@
         alsa-lib.dev
         wayland.dev
         fontconfig.dev
+        freetype.dev
       ];
   };
 }

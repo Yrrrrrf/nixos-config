@@ -175,7 +175,7 @@
         nodejs
         bun
         deno
-        typescript-go
+        typescript
       ];
     sessionPath = [".bun/bin"];
   };
