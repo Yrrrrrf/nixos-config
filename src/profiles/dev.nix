@@ -10,13 +10,20 @@
     lib,
     config,
     inputs,
+    host ? {},
     ...
   }: let
     cli = inputs.self.lib.pkgsets.cli;
     desktop = inputs.self.lib.pkgsets.desktop;
     libs = inputs.self.lib.libsets;
     dev = inputs.self.lib.pkgsets.dev;
-    langs = builtins.attrValues inputs.self.lib.dev.langs;
+    allLangs = inputs.self.lib.dev.langs;
+    resolveLang = name:
+      allLangs.${name} or (throw "dev: unknown language '${name}' — check host.langs");
+    langs =
+      if host ? langs
+      then map resolveLang host.langs
+      else builtins.attrValues allLangs;
   in {
     imports = [
       inputs.self.homeModules.common

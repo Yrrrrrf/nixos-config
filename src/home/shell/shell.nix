@@ -31,12 +31,17 @@
         enable = true;
         extraConfig = builtins.readFile ./helix.toml;
       };
-      yazi.enable = true;
+      yazi = {
+        enable = true;
+        enableNushellIntegration = true;
+      };
       bat = {
         enable = true;
         config = {
           theme = "Catppuccin Mocha";
           map-syntax = [
+            "*.just:Makefile"
+            "justfile:Makefile"
             "*.surql:SQL"
             "*.surrealql:SQL"
             "*.hurl:HTTP Request and Response"

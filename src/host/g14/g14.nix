@@ -57,6 +57,34 @@
       # "specialisations-minimal"
     ];
 
+    # Dev languages from the dendritic registry (src/home/packages/dev/lang/).
+    # Comment out any language to exclude its LSP, formatter, and toolchain.
+    langs = [
+      # Core / config / scripting
+      "nix"
+      "nu"
+      "shell"
+      "just"
+      "lua"
+      "markdown"
+      "toml"
+      "yaml"
+      "hurl"
+      "sql"
+      "surql"
+      "typst"
+      # Application / systems toolchains
+      "rust"
+      "web"
+      "python"
+      "go"
+      "c-based"
+      "asm"
+      "csharp"
+      "kotlin"
+      "iot"
+    ];
+
     # Host-specific home-manager content. Imported by flake.nixosModules.host
     # via `lib.optional (host ? homeExtras) host.homeExtras`. Hosts that omit
     # this field cause no error.

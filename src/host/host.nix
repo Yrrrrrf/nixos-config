@@ -81,7 +81,7 @@
     home-manager.backupFileExtension = "backup";
     home-manager.useGlobalPkgs = true;
     home-manager.useUserPackages = true;
-    home-manager.extraSpecialArgs = {inherit inputs user;};
+    home-manager.extraSpecialArgs = {inherit inputs user host;};
     home-manager.users.${user.username} = {
       imports = [inputs.self.homeModules.default] ++ lib.optional (host ? homeExtras) host.homeExtras;
     };
