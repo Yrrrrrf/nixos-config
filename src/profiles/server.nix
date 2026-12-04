@@ -23,6 +23,11 @@
     # No local nix-index database on headless servers: avoid noisy command-not-found hooks.
     programs.nix-index.enableNushellIntegration = lib.mkForce false;
 
+    # Non-login shells (e.g. Cockpit web terminal) miss NixOS/HM profile dirs.
+    programs.nushell.extraEnv = lib.mkAfter ''
+      path add --append "/etc/profiles/per-user/${config.home.username}/bin" "/run/current-system/sw/bin" "/run/wrappers/bin"
+    '';
+
     programs.helix.languages = {
       language = lib.concatMap (l: l.helix.language or []) langs;
       language-server = lib.foldl' (a: l: a // (l.helix.language-server or {})) {} langs;
@@ -36,7 +41,7 @@
       (cli.net pkgs)
       ++ (cli.archive pkgs)
       ++ (cli.bench pkgs)
-      ++ (with pkgs; [pkg-config gcc openssl.dev])
+      ++ (with pkgs; [pkg-config gcc openssl.dev dua openssl])
       ++ (lib.concatMap (l: (l.extraPackages or (_: [])) pkgs) langs);
   };
 }
