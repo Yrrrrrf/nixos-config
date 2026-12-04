@@ -6,9 +6,13 @@
 
     # --- Nix and System Management ---
     nix.settings = {
-      extra-substituters = ["https://walker-git.cachix.org"];
+      extra-substituters = [
+        "https://walker-git.cachix.org"
+        "https://nixos-raspberrypi.cachix.org"
+      ];
       extra-trusted-public-keys = [
         "walker-git.cachix.org-1:vmC0ocfPWh0S/vRAQGtChuiZBTAe4wiKDeyyXM0/7pM="
+        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
       ];
     };
 

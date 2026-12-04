@@ -1,0 +1,9 @@
+{
+  "ssdById": "/dev/disk/by-id/nvme-XPG_GAMMIX_S70_BLADE_2N212L2DJ7JA",
+  "ssdSerial": "2N212L2DJ7JA",
+  "ssdSizeBytes": 1024209543168,
+  "sdRootDevice": "/dev/mmcblk0p2",
+  "adminUser": "yrrrrrf",
+  "adminKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM4n14XnRuaf4xbbpEDveJBav9yff8km6phKQq/irY+N ",
+  "hostName": "rpi5"
+}

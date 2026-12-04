@@ -15,6 +15,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Keep nixos-raspberrypi's own nixpkgs so Pi 5 kernel/firmware hit nixos-raspberrypi.cachix.org
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
+
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
     # agenix.url = "github:ryantm/agenix";
@@ -45,7 +48,10 @@
   # --- Flake Outputs ---
   outputs = inputs @ {flake-parts, ...}:
     flake-parts.lib.mkFlake {inherit inputs;} {
-      systems = ["x86_64-linux"];
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
 
       imports = [
         inputs.home-manager.flakeModules.home-manager
@@ -71,9 +77,13 @@
     };
 
   nixConfig = {
-    extra-substituters = ["https://walker-git.cachix.org"];
+    extra-substituters = [
+      "https://walker-git.cachix.org"
+      "https://nixos-raspberrypi.cachix.org"
+    ];
     extra-trusted-public-keys = [
       "walker-git.cachix.org-1:vmC0ocfPWh0S/vRAQGtChuiZBTAe4wiKDeyyXM0/7pM="
+      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
     ];
   };
 }
