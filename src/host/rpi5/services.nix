@@ -1,5 +1,5 @@
 {...}: {
-  flake.nixosModules.frontier-hosting = {
+  flake.nixosModules.rpi5-services = {
     pkgs,
     lib,
     ...
@@ -29,21 +29,21 @@
     };
 
     # On-demand Open-WebUI pointing to G14 RTX 4060 Ollama over LAN
-    services.open-webui = {
-      enable = true;
-      host = "127.0.0.1";
-      port = 7777;
-      environment = {
-        OLLAMA_BASE_URL = "http://192.168.100.197:11434";
-        WEBUI_URL = "https://open-webui.yrrrrrf.dev";
-      };
-    };
+    # services.open-webui = {
+    # enable = true;
+    # host = "127.0.0.1";
+    # port = 7777;
+    # environment = {
+    # OLLAMA_BASE_URL = "http://192.168.100.197:11434";
+    # WEBUI_URL = "https://open-webui.yrrrrrf.dev";
+    # };
+    # };
 
     # On-demand n8n workflow automation (n8n.yrrrrrf.dev -> :5678)
-    services.n8n = {
-      enable = true;
-      environment.WEBHOOK_URL = "https://n8n.yrrrrrf.dev/";
-    };
+    # services.n8n = {
+    # enable = true;
+    # environment.WEBHOOK_URL = "https://n8n.yrrrrrf.dev/";
+    # };
 
     # Gitea (git.yrrrrrf.dev -> :3001). Web UI only through the tunnel;
     # git over SSH uses the system sshd (LAN), registration disabled.

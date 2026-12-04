@@ -113,7 +113,7 @@ in {
       # Named modules from the dendritic registry.
       "core"
       "podman"
-      "frontier-hosting"
+      "rpi5-services"
       "rpi5-disk"
     ];
   };
