@@ -30,31 +30,9 @@
     };
 
     imports = [
-      inputs.self.homeModules.desktop
       inputs.self.homeModules.shell
     ];
 
     home.packages = cli.core pkgs;
-
-    xdg.desktopEntries = {
-      "brave-browser" = {
-        name = "Brave Web Browser";
-        genericName = "Web Browser";
-        exec = "brave --enable-features=TouchpadOverscrollHistoryNavigation --ozone-platform-hint=auto %U";
-        terminal = false;
-        type = "Application";
-        icon = "brave-browser";
-        categories = [
-          "Network"
-          "WebBrowser"
-        ];
-      };
-      "obsidian" = {
-        name = "Obsidian";
-        exec = "obsidian --enable-features=UseOzonePlatform --ozone-platform=wayland %U";
-        terminal = false;
-        type = "Application";
-      };
-    };
   };
 }

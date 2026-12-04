@@ -8,34 +8,14 @@
     hardwareModule = inputs.nixos-hardware.nixosModules.asus-zephyrus-ga402x-nvidia;
 
     modules = [
-      # Inline unstable overlay — stays host-local for now.
-      {
-        nixpkgs.overlays = [
-          (
-            _final: _prev: let
-              unstable = import inputs.nixpkgs-unstable {
-                system = "x86_64-linux";
-                config = {
-                  allowUnfree = true;
-                  # permittedInsecurePackages = ["libxml2-2.13.9"];
-                };
-              };
-              unstablePackages = import ../../../unstable.nix;
-            in
-              inputs.nixpkgs.lib.mapAttrs (
-                name: override:
-                  if override == null
-                  then unstable.${name}
-                  else override unstable.${name}
-              )
-              unstablePackages
-          )
-        ];
-      }
-
-      # G14-specific extras: asusctl userland package + asusd service.
+      # G14-specific bootloader, kernel, and ASUS shutdown fix.
       (
         {pkgs, ...}: {
+          boot.loader.systemd-boot.enable = true;
+          boot.loader.systemd-boot.memtest86.enable = true;
+          boot.loader.efi.canTouchEfiVariables = true;
+          boot.loader.systemd-boot.configurationLimit = 10;
+
           boot.kernelPackages = pkgs.linuxPackages_testing;
           systemd.services.asus-shutdown = {
             overrideStrategy = "asDropin";

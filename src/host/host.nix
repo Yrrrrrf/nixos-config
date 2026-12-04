@@ -21,13 +21,34 @@
   };
 
   config.flake.lib.mkHost = host: let
+    builder = host.builder or inputs.nixpkgs.lib.nixosSystem;
     resolveModule = m:
       if builtins.isString m
       then inputs.self.nixosModules.${m} or (throw "mkHost: unknown nixosModule '${m}' — check host.modules list")
       else m;
     user = config.flake.lib.users.${host.user} or (throw "mkHost: unknown user '${host.user}'");
+    unstableOverlay = let
+      allUnstable = import ../../unstable.nix;
+      selected =
+        if host ? unstable
+        then lib.getAttrs host.unstable allUnstable
+        else allUnstable;
+    in
+      _final: _prev: let
+        unstable = import inputs.nixpkgs-unstable {
+          inherit (host) system;
+          config.allowUnfree = true;
+        };
+      in
+        lib.mapAttrs (
+          name: override:
+            if override == null
+            then unstable.${name}
+            else override unstable.${name}
+        )
+        selected;
   in
-    inputs.nixpkgs.lib.nixosSystem {
+    builder {
       inherit (host) system;
       specialArgs = {inherit inputs user;};
       modules =
@@ -37,10 +58,11 @@
           # "host" from every host record would be error-prone. Be aware if you
           # ever need to override or replace the host glue module per-machine.
           {_module.args.host = host;}
+          {nixpkgs.overlays = [unstableOverlay];}
           inputs.self.nixosModules.host
-          host.hardwareConfig
-          host.hardwareModule
         ]
+        ++ lib.optional (host ? hardwareConfig) host.hardwareConfig
+        ++ lib.optional (host ? hardwareModule) host.hardwareModule
         ++ (map resolveModule host.modules);
     };
 
@@ -51,7 +73,12 @@
     host,
     user,
     ...
-  }: {
+  }: let
+    homeProfile = host.homeProfile or "default";
+    profileModule =
+      inputs.self.homeModules.${homeProfile}
+      or (throw "mkHost: unknown homeModule '${homeProfile}' — check host.homeProfile");
+  in {
     # DANGER: this `imports` line is evaluated during config resolution.
     # `inputs` is safe here (specialArgs). `host` is NOT safe (_module.args).
     # Conditional imports based on host.* belong in a child module, not here.
@@ -83,7 +110,7 @@
     home-manager.useUserPackages = true;
     home-manager.extraSpecialArgs = {inherit inputs user host;};
     home-manager.users.${user.username} = {
-      imports = [inputs.self.homeModules.default] ++ lib.optional (host ? homeExtras) host.homeExtras;
+      imports = [profileModule] ++ lib.optional (host ? homeExtras) host.homeExtras;
     };
   };
 }

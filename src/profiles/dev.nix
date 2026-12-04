@@ -27,6 +27,7 @@
   in {
     imports = [
       inputs.self.homeModules.common
+      inputs.self.homeModules.desktop
     ];
 
     programs.helix.languages = {

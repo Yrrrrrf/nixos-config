@@ -1,18 +1,18 @@
-host := "g14"
+default_host := `hostname`
 
 [doc("Build only — no activation")]
 [group("NixOS")]
-build:
+build host=default_host:
     nh os build -H {{ host }}
 
 [doc("Rebuild and switch")]
 [group("NixOS")]
-switch:
+switch host=default_host:
     nh os switch -H {{ host }}
 
 [doc("Update flake inputs and switch")]
 [group("NixOS")]
-update:
+update host=default_host:
     nh os switch -H {{ host }} --update
 
 [doc("Garbage collect old generations (keeps last 7 days)")]

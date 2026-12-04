@@ -1,11 +1,5 @@
-{inputs, ...}: {
-  flake.nixosModules.core = {pkgs, ...}: {
-    # --- System Bootloader Configuration ---
-    boot.loader.systemd-boot.enable = true;
-    boot.loader.systemd-boot.memtest86.enable = true;
-    boot.loader.efi.canTouchEfiVariables = true;
-    boot.loader.systemd-boot.configurationLimit = 10;
-
+{...}: {
+  flake.nixosModules.core = {...}: {
     # --- Timezone and Internationalisation Settings ---
     time.timeZone = "America/Mexico_City";
     i18n.defaultLocale = "en_US.UTF-8";
@@ -27,14 +21,6 @@
     };
 
     # --- Foreign Binary Support ---
-    programs.nix-ld = {
-      enable = true;
-      libraries = (inputs.self.lib.libsets.gui pkgs) ++ [pkgs.systemd pkgs.fontconfig];
-    };
-
-    # --- Core System Services ---
-    services.udisks2.enable = true;
-    services.pipewire.enable = true;
-    security.rtkit.enable = true;
+    programs.nix-ld.enable = true;
   };
 }

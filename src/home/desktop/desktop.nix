@@ -21,6 +21,12 @@
     security.pam.services.login.enableGnomeKeyring = true;
     services.gnome.gnome-keyring.enable = true;
     services.dbus.packages = [pkgs.gcr_4];
+
+    services.udisks2.enable = true;
+    services.pipewire.enable = true;
+    security.rtkit.enable = true;
+
+    programs.nix-ld.libraries = (inputs.self.lib.libsets.gui pkgs) ++ [pkgs.systemd pkgs.fontconfig];
   };
 
   flake.homeModules.desktop = {
@@ -112,6 +118,27 @@
         config.hide_tab_bar_if_only_one_tab = true
         config.scrollback_lines = 10000
       '';
+    };
+
+    xdg.desktopEntries = {
+      "brave-browser" = {
+        name = "Brave Web Browser";
+        genericName = "Web Browser";
+        exec = "brave --enable-features=TouchpadOverscrollHistoryNavigation --ozone-platform-hint=auto %U";
+        terminal = false;
+        type = "Application";
+        icon = "brave-browser";
+        categories = [
+          "Network"
+          "WebBrowser"
+        ];
+      };
+      "obsidian" = {
+        name = "Obsidian";
+        exec = "obsidian --enable-features=UseOzonePlatform --ozone-platform=wayland %U";
+        terminal = false;
+        type = "Application";
+      };
     };
   };
 }
