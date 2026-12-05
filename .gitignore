@@ -4,6 +4,7 @@
 
 # lock files
 *.lock
+!flake.lock
 
 assets
 docs

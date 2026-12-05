@@ -1,9 +1,11 @@
-{...}: {
+{inputs, ...}: {
   flake.nixosModules.rpi5-services = {
     pkgs,
     lib,
     ...
-  }: {
+  }: let
+    rpi5 = inputs.self.lib.rpi5;
+  in {
     environment.systemPackages = with pkgs; [
       cloudflared
       gitea
@@ -12,21 +14,35 @@
     # Cloudflare Named Tunnel ("rpi5") -> *.yrrrrrf.dev
     services.cloudflared = {
       enable = true;
-      tunnels."9d4882e5-7305-49f1-a186-5f4ecc31b99a" = {
+      tunnels.${rpi5.tunnelId} = {
         credentialsFile = "/var/lib/cloudflared/rpi5.json";
         default = "http_status:404";
-        ingress = {
-          "yrrrrrf.dev" = "http://127.0.0.1:8080";
-          "page.yrrrrrf.dev" = "http://127.0.0.1:8080";
-          "api.yrrrrrf.dev" = "http://127.0.0.1:3000";
-          "n8n.yrrrrrf.dev" = "http://127.0.0.1:5678";
-          "open-webui.yrrrrrf.dev" = "http://127.0.0.1:7777";
-          "git.yrrrrrf.dev" = "http://127.0.0.1:3001";
-          "admin.yrrrrrf.dev" = "http://127.0.0.1:9090";
-          "ssh.yrrrrrf.dev" = "ssh://127.0.0.1:22";
-        };
+        ingress =
+          {
+            "${rpi5.domain}" = "http://127.0.0.1:${toString rpi5.caddyPort}";
+            "page.${rpi5.domain}" = "http://127.0.0.1:${toString rpi5.caddyPort}";
+            "api.${rpi5.domain}" = "http://127.0.0.1:3000";
+            "n8n.${rpi5.domain}" = "http://127.0.0.1:5678";
+            "open-webui.${rpi5.domain}" = "http://127.0.0.1:7777";
+            "git.${rpi5.domain}" = "http://127.0.0.1:3001";
+            "admin.${rpi5.domain}" = "http://127.0.0.1:9090";
+            "ssh.${rpi5.domain}" = "ssh://127.0.0.1:22";
+          }
+          // rpi5.appIngress;
       };
     };
+
+    # Local static SPA virtual hosts (127.0.0.1:8080, TLS terminated by Cloudflare).
+    services.caddy = {
+      enable = true;
+      globalConfig = ''
+        auto_https off
+      '';
+      virtualHosts = rpi5.caddyVirtualHosts;
+    };
+
+    # Ensure /srv/www/<app>-<surface> and /srv/apps/<app> exist for rsync/deploy.
+    systemd.tmpfiles.rules = rpi5.tmpfilesRules;
 
     # On-demand Open-WebUI pointing to G14 RTX 4060 Ollama over LAN
     # services.open-webui = {

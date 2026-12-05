@@ -68,7 +68,35 @@
     # Host-specific home-manager content. Imported by flake.nixosModules.host
     # via `lib.optional (host ? homeExtras) host.homeExtras`. Hosts that omit
     # this field cause no error.
-    homeExtras = {...}: {
+    homeExtras = {...}: let
+      rpi5 = inputs.self.lib.rpi5;
+    in {
+      programs.ssh = {
+        enable = true;
+        enableDefaultConfig = false;
+        matchBlocks = {
+          "*" = {
+            addKeysToAgent = "no";
+            compression = false;
+            serverAliveInterval = 60;
+            serverAliveCountMax = 3;
+          };
+          rpi5 = {
+            hostname = rpi5.lanIp;
+            user = "yrrrrrf";
+            identityFile = "~/.ssh/id_ed25519";
+          };
+          rpi5-wan = {
+            hostname = "ssh.${rpi5.domain}";
+            user = "yrrrrrf";
+            identityFile = "~/.ssh/id_ed25519";
+            proxyCommand = "cloudflared access ssh --hostname %h";
+          };
+        };
+      };
+
+      xdg.configFile."homelab/services.json".text = builtins.toJSON rpi5.manifest;
+
       home.file =
         (inputs.self.lib.mkNuScripts ./scripts)
         // {
