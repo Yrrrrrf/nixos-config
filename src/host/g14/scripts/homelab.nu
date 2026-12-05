@@ -281,5 +281,7 @@ def "main sync" [
     let action = if $build { "build" } else if $test { "test" } else { "switch" }
     banner $"NixOS Remote ($action | str capitalize) · /etc/nixos#rpi5 → ($host)" false
     ^rsync -az --delete --exclude ".git" --exclude ".jj" --exclude "result" /etc/nixos/ $"($host):/etc/nixos/"
-    ^ssh -t $host $"cd /etc/nixos && sudo nixos-rebuild ($action) --flake path:/etc/nixos#rpi5"
+    # The login shell on rpi5 is Nushell (no `&&`), so run the pipeline under bash.
+    # cd /tmp so `build` leaves its `result` link outside the synced tree.
+    ^ssh -t $host $"bash -c 'cd /tmp && sudo nixos-rebuild ($action) --flake path:/etc/nixos#rpi5 --accept-flake-config'"
 }
