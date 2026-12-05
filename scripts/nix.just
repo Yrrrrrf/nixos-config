@@ -24,11 +24,3 @@ clean:
 [group("NixOS")]
 list-gen:
     nixos-rebuild list-generations --flake .
-
-[doc("Push repo and rebuild rpi5 remotely over SSH")]
-[group("NixOS")]
-deploy-rpi5 target="rpi5":
-    @gum style --foreground 212 --bold "→ Pushing /etc/nixos to origin..."
-    git push
-    @gum style --foreground 117 --bold "→ Pulling & switching on {{ target }}..."
-    ssh -t {{ target }} "cd /etc/nixos && git pull --ff-only && just switch"

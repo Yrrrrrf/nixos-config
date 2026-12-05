@@ -158,18 +158,21 @@ def main [
 def "main apps" []: nothing -> nothing {
     let m = (load_manifest)
     banner $"($m.domain) · Registered GWA Apps" false
+    # One row per deploy target: each static surface, then the API/server dir.
     let rows = (
         $m.apps | each {|a|
-            {
-                App: $a.name
-                API: $"https://($a.apiHost)"
-                Port: $":($a.httpPort)"
-                Surfaces: ($a.surfaces | each {|s| $"($s.host) -> ($s.wwwDir)" } | str join "\n")
-                ServerDir: $a.appDir
-            }
-        }
+            let web = ($a.surfaces | each {|s|
+                {App: $a.name, Kind: $"web/($s.name)", URL: $"https://($s.host)", Port: "-", DeployDir: $s.wwwDir}
+            })
+            let api = [{App: $a.name, Kind: "api", URL: $"https://($a.apiHost)", Port: $":($a.httpPort)", DeployDir: $a.appDir}]
+            let extra = ($a.extraRoutes | transpose host port | each {|r|
+                {App: $a.name, Kind: "custom", URL: $"https://($r.host)", Port: $":($r.port)", DeployDir: "-"}
+            })
+            $web | append $api | append $extra
+        } | flatten
     )
-    print ($rows | table -i false)
+    let width = ([110 ((term size).columns? | default 120)] | math max)
+    print ($rows | table -w $width -i false)
 }
 
 # Show (or apply) Cloudflare Tunnel DNS CNAME routes for all registered hosts
@@ -207,4 +210,76 @@ def "main logs" [
     if ($target | is-empty) { return }
     banner $"Logs · ($host) · ($target)" false
     ^ssh -t $host $"journalctl -u ($target) -n ($lines) -f"
+}
+
+# Deploy a built SPA directory (or --server dir) directly to rpi5 via rsync
+def "main deploy" [
+    dir: path                # Local build directory to send (e.g. ./apps/main/build)
+    app?: string             # Target app name (omit for interactive gum picker)
+    surface?: string         # Surface name for SPA deploys (e.g. main, vision)
+    --server                 # Sync to /srv/apps/<app> instead of /srv/www/<app>-<surface>
+    --host: string = "rpi5"  # SSH host alias
+    --dry-run                # Preview rsync changes without modifying rpi5
+]: nothing -> nothing {
+    let src = ($dir | path expand)
+    if not ($src | path exists) {
+        error make {msg: $"Directory not found: ($src)"}
+    }
+
+    let m = (load_manifest)
+    let targets = if $server {
+        $m.apps | each {|a|
+            {label: $"($a.name) [server] -> ($a.appDir)", app: $a.name, surface: "server", dest: $a.appDir, url: $"https://($a.apiHost)"}
+        }
+    } else {
+        let app_targets = (
+            $m.apps | each {|a|
+                $a.surfaces | each {|s|
+                    {label: $"($a.name)/($s.name) -> ($s.wwwDir) · https://($s.host)", app: $a.name, surface: $s.name, dest: $s.wwwDir, url: $"https://($s.host)"}
+                }
+            } | flatten
+        )
+        $app_targets | append {label: $"landing -> /srv/www/landing · https://($m.domain)", app: "landing", surface: "main", dest: "/srv/www/landing", url: $"https://($m.domain)"}
+    }
+
+    let chosen = if ($app | is-not-empty) {
+        let matches = (
+            $targets | where {|t|
+                $t.app == $app and (($surface | is-empty) or $t.surface == $surface)
+            }
+        )
+        if ($matches | is-empty) {
+            error make {msg: $"Unknown target '($app)' ($surface | default ''). Run `homelab apps` to list targets."}
+        }
+        $matches | first
+    } else if (which gum | length) > 0 {
+        let pick = ($targets | get label | str join (char newline) | ^gum choose --header "Deploy target on rpi5:" | str trim)
+        if ($pick | is-empty) { return }
+        $targets | where label == $pick | first
+    } else {
+        error make {msg: "Specify <app> [surface], or install gum for interactive selection."}
+    }
+
+    banner $"Deploy · ($chosen.app)/($chosen.surface) → ($host):($chosen.dest)" false
+    let flags = (["-az" "--delete" "--human-readable" "--stats"] | append (if $dry_run { ["--dry-run"] } else { [] }))
+    ^rsync ...$flags $"($src)/" $"($host):($chosen.dest)/"
+    if not $dry_run {
+        if (which gum | length) > 0 {
+            ^gum style --foreground 42 --bold $"✓ Deployed to ($chosen.dest) · Live at ($chosen.url)" | print
+        } else {
+            print $"Deployed to ($chosen.dest) — ($chosen.url)"
+        }
+    }
+}
+
+# Push /etc/nixos directly from g14 to rpi5 via rsync and rebuild (no git push/pull needed)
+def "main sync" [
+    --host: string = "rpi5"  # SSH host alias
+    --test                   # Activate without updating boot entries (safe rollback on reboot)
+    --build                  # Build only, do not activate
+]: nothing -> nothing {
+    let action = if $build { "build" } else if $test { "test" } else { "switch" }
+    banner $"NixOS Remote ($action | str capitalize) · /etc/nixos#rpi5 → ($host)" false
+    ^rsync -az --delete --exclude ".git" --exclude ".jj" --exclude "result" /etc/nixos/ $"($host):/etc/nixos/"
+    ^ssh -t $host $"cd /etc/nixos && sudo nixos-rebuild ($action) --flake path:/etc/nixos#rpi5"
 }

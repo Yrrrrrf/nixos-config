@@ -8,9 +8,10 @@
 #   - ~/.config/homelab/services.json on g14 (consumed by `homelab`)
 #
 # Optional per-app overrides (only needed when breaking convention):
-#   apiHost      = "custom-api.yrrrrrf.dev";     # default: <app>-api.<domain>
+#   apiHost      = "custom-api.yrrrrrf.dev";        # default: <app>-api.<domain>
 #   surfaceHosts = { main = "custom.yrrrrrf.dev"; }; # default: <app>.<domain> / <app>-<surface>.<domain>
-#   surfaces     = [];                           # API-only app (no static SPA)
+#   surfaces     = [];                              # API-only app (no static SPA)
+#   extraRoutes  = { "docs.yrrrrrf.dev" = 8390; };  # extra custom-port Cloudflare routes
 {lib, ...}: let
   domain = "yrrrrrf.dev";
   tunnelName = "rpi5";
@@ -42,8 +43,9 @@
   expandApp = name: spec: let
     surfaces = spec.surfaces or ["main"];
     apiHost = spec.apiHost or "${name}-api.${domain}";
+    extraRoutes = spec.extraRoutes or {};
   in {
-    inherit name apiHost;
+    inherit name apiHost extraRoutes;
     httpPort = spec.httpPort;
     dbPort = spec.dbPort or null;
     surfaces = map (s: {
@@ -69,6 +71,7 @@
     // {
       ${app.apiHost} = "http://127.0.0.1:${toString app.httpPort}";
     }
+    // (lib.mapAttrs (_: port: "http://127.0.0.1:${toString port}") app.extraRoutes)
     // builtins.listToAttrs (map (s: {
         name = s.host;
         value = "http://127.0.0.1:${toString caddyPort}";
@@ -147,12 +150,22 @@
     }
   ];
 
-  appServices = map (app: {
-    route = app.apiHost;
-    role = "GWA API (${app.name})";
-    port = "127.0.0.1:${toString app.httpPort}";
-    unit = "-";
-  }) expandedApps;
+  appServices = lib.concatMap (app:
+    [
+      {
+        route = app.apiHost;
+        role = "GWA API (${app.name})";
+        port = "127.0.0.1:${toString app.httpPort}";
+        unit = "-";
+      }
+    ]
+    ++ lib.mapAttrsToList (host: port: {
+      route = host;
+      role = "Custom (${app.name})";
+      port = "127.0.0.1:${toString port}";
+      unit = "-";
+    }) app.extraRoutes)
+  expandedApps;
 
   dnsHostnames =
     [
@@ -164,7 +177,7 @@
       "n8n.${domain}"
       "open-webui.${domain}"
     ]
-    ++ lib.concatMap (app: [app.apiHost] ++ map (s: s.host) app.surfaces) expandedApps;
+    ++ lib.concatMap (app: [app.apiHost] ++ (builtins.attrNames app.extraRoutes) ++ map (s: s.host) app.surfaces) expandedApps;
 in {
   options.flake.lib.rpi5 = lib.mkOption {
     type = lib.types.lazyAttrsOf lib.types.raw;
