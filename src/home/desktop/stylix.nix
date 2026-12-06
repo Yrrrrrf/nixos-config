@@ -35,9 +35,15 @@
       "@bg_nohash@" = c.base00;
       "@bg-alt_nohash@" = c.base01;
       "@surface_nohash@" = c.base02;
+      "@border_nohash@" = c.base03;
+      "@subtext_nohash@" = c.base04;
       "@text_nohash@" = c.base05;
       "@accent-alt_nohash@" = c.base0D;
       "@accent_nohash@" = c.base0E;
+      "@err_nohash@" = c.base08;
+      "@warn_nohash@" = c.base0A;
+      "@ok_nohash@" = c.base0B;
+      "@info_nohash@" = c.base0C;
 
       # Layout constants
       "@borderRadius_island@" = toString 12;
