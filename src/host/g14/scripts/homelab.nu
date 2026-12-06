@@ -15,11 +15,14 @@ def load_manifest []: nothing -> record {
 def remote_probe_script [units: list<string>]: nothing -> string {
     let unit_str = ($units | str join " ")
     [
+        'echo "OS|$(nixos-version 2>/dev/null || echo NixOS)"'
+        'echo "KERNEL|$(uname -r)"'
         r#'uptime | awk -F'up |, *[0-9]+ user' '{gsub(/^[ \t]+|[ \t]+$/, "", $2); print "UPTIME|up " $2}' '#
         'echo "LOAD|$(cut -d" " -f1-3 /proc/loadavg)"'
         r#'free -h | awk '/^Mem:/ {print "MEM|" $3 " / " $2 " (avail " $7 ")"}''#
         r#'free -h | awk '/^Swap:/ {print "SWAP|" $3 " / " $2}''#
         r#'df -h / | awk 'NR==2 {print "DISK|" $3 " / " $2 " (" $5 ")"}''#
+        r#'if [ -r /sys/class/thermal/thermal_zone0/temp ]; then awk '{printf "TEMP|%.1f°C\n", $1/1000}' /sys/class/thermal/thermal_zone0/temp; else echo "TEMP|n/a"; fi'#
         'echo "FAILED|$(systemctl --failed --no-legend | wc -l)"'
         ($"for u in ($unit_str); do " + 'st=$(systemctl is-active "$u" 2>/dev/null); echo "UNIT|$u|$st"; done')
         r#'ss -tlnH | awk '{print "PORT|" $4}''#
@@ -33,7 +36,8 @@ def fetch_rpi5 [host: string, units: list<string>]: nothing -> record {
         return {
             reachable: false
             error: ($res.stderr | str trim | default "SSH connection failed")
-            uptime: "n/a", load: "n/a", mem: "n/a", swap: "n/a", disk: "n/a"
+            os: "n/a", kernel: "n/a", uptime: "n/a", load: "n/a"
+            mem: "n/a", swap: "n/a", disk: "n/a", temp: "n/a"
             failed: -1, units: {}, ports: []
         }
     }
@@ -41,7 +45,7 @@ def fetch_rpi5 [host: string, units: list<string>]: nothing -> record {
     let rows = ($res.stdout | lines | where {|l| ($l | str trim) != "" } | each {|l| $l | split row "|" })
     let kv = (
         $rows
-        | where {|r| ($r.0 in ["UPTIME" "LOAD" "MEM" "SWAP" "DISK" "FAILED"]) and (($r | length) >= 2) }
+        | where {|r| ($r.0 in ["OS" "KERNEL" "UPTIME" "LOAD" "MEM" "SWAP" "DISK" "TEMP" "FAILED"]) and (($r | length) >= 2) }
         | reduce -f {} {|r, acc| $acc | upsert ($r.0 | str lowercase) ($r.1 | str trim) }
     )
     let unit_map = (
@@ -58,11 +62,14 @@ def fetch_rpi5 [host: string, units: list<string>]: nothing -> record {
     {
         reachable: true
         error: ""
+        os: ($kv.os? | default "n/a")
+        kernel: ($kv.kernel? | default "n/a")
         uptime: ($kv.uptime? | default "n/a")
         load: ($kv.load? | default "n/a")
         mem: ($kv.mem? | default "n/a")
         swap: ($kv.swap? | default "n/a")
         disk: ($kv.disk? | default "n/a")
+        temp: ($kv.temp? | default "n/a")
         failed: (($kv.failed? | default "0") | into int)
         units: $unit_map
         ports: $ports
@@ -99,6 +106,56 @@ def banner [title: string, plain: bool]: nothing -> nothing {
     }
 }
 
+def section_title [title: string, plain: bool]: nothing -> nothing {
+    if $plain {
+        print $"-- ($title) --"
+    } else {
+        print $"(ansi cyan_bold)▸ ($title)(ansi reset)"
+    }
+}
+
+def render_host_card [m: record, rpi5: record, plain: bool]: nothing -> nothing {
+    let k = if $plain { "" } else { ansi cyan_bold }
+    let b = if $plain { "" } else { ansi white_dimmed }
+    let r = if $plain { "" } else { ansi reset }
+    let ok = if $plain { "" } else if $rpi5.failed == 0 { ansi green_bold } else { ansi red_bold }
+
+    if not $rpi5.reachable {
+        let msg = $"rpi5 unreachable: ($rpi5.error)"
+        if (not $plain) and ((which gum | length) > 0) {
+            ^gum style --foreground 196 --bold $msg | print
+        } else {
+            print $msg
+        }
+        return
+    }
+
+    print $"($k)Host:($r) ($m.tunnelName) · ($m.lanIp) \(($m.domain)\)"
+    print $"($b)│ ├($r) ($k)OS:($r)     NixOS ($rpi5.os) · Linux ($rpi5.kernel)"
+    print $"($b)│ ├($r) ($k)Uptime:($r) ($rpi5.uptime) · load ($rpi5.load)"
+    print $"($b)│ ├($r) ($k)Memory:($r) ($rpi5.mem) · Swap ($rpi5.swap)"
+    print $"($b)│ ├($r) ($k)Disk:($r)   ($rpi5.disk) · Temp ($rpi5.temp)"
+    print $"($b)└ └($r) ($k)Health:($r) ($ok)($rpi5.failed) failed units($r)"
+}
+
+def render_route_table [title: string, rows: list<record>, width: int, plain: bool]: nothing -> nothing {
+    if ($rows | is-empty) { return }
+    print ""
+    section_title $title $plain
+    let display = (
+        $rows | each {|r|
+            {
+                Route: $r.route
+                Service: $r.role
+                Port: $r.port
+                State: (badge_state $r.state $plain)
+                Listening: (badge_listen $r.listening $plain)
+            }
+        }
+    )
+    print ($display | table -w $width -i false)
+}
+
 # Live diagnostic table for rpi5 infra + registered GWA apps
 def main [
     --host: string = "rpi5"  # SSH host alias (default: rpi5; use rpi5-wan remotely)
@@ -119,7 +176,8 @@ def main [
             } else {
                 $rpi5.units | get -o $s.unit | default "unknown"
             }
-            {route: $s.route, role: $s.role, port: $s.port, state: $state, listening: $listening}
+            let group = if $s.unit == "-" { "apps" } else { "infra" }
+            {group: $group, route: $s.route, role: $s.role, port: $s.port, state: $state, listening: $listening}
         }
     )
 
@@ -129,29 +187,11 @@ def main [
     }
 
     banner $"($m.domain) · rpi5 Live Diagnostics" $plain
-    let has_gum = (not $plain) and ((which gum | length) > 0)
-    if $rpi5.reachable {
-        let summary = $"rpi5: ($rpi5.uptime) | load ($rpi5.load) | RAM ($rpi5.mem) | Swap ($rpi5.swap) | Disk ($rpi5.disk) | Failed: ($rpi5.failed)"
-        if $has_gum { ^gum style --foreground 117 $summary | print } else { print $summary }
-    } else {
-        let msg = $"rpi5 unreachable: ($rpi5.error)"
-        if $has_gum { ^gum style --foreground 196 --bold $msg | print } else { print $msg }
-    }
+    render_host_card $m $rpi5 $plain
 
-    print ""
-    let display = (
-        $rows | each {|r|
-            {
-                Route: $r.route
-                Service: $r.role
-                Port: $r.port
-                State: (badge_state $r.state $plain)
-                Listening: (badge_listen $r.listening $plain)
-            }
-        }
-    )
     let width = ([100 ((term size).columns? | default 120)] | math max)
-    print ($display | table -w $width -i false)
+    render_route_table "Core Infrastructure" ($rows | where group == "infra") $width $plain
+    render_route_table "GWA Apps" ($rows | where group == "apps") $width $plain
 }
 
 # Show registered GWA apps, endpoints, and deploy directories
