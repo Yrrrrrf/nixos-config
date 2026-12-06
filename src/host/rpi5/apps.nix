@@ -107,42 +107,49 @@
 
   infraServices = [
     {
+      group = "core";
       route = "Tunnel (${tunnelName})";
       role = "Cloudflare edge";
       port = "127.0.0.1:20241";
       unit = "cloudflared-tunnel-${tunnelId}.service";
     }
     {
+      group = "core";
       route = "Caddy (SPAs)";
       role = "Static web vhosts";
       port = "127.0.0.1:${toString caddyPort}";
       unit = "caddy.service";
     }
     {
+      group = "core";
       route = "admin.${domain}";
       role = "Cockpit";
       port = "*:9090";
       unit = "cockpit.socket";
     }
     {
+      group = "core";
       route = "git.${domain}";
       role = "Gitea";
       port = "127.0.0.1:3001";
       unit = "gitea.service";
     }
     {
+      group = "core";
       route = "ssh.${domain}";
       role = "SSH daemon";
       port = "*:22";
       unit = "sshd.service";
     }
     {
+      group = "services";
       route = "n8n.${domain}";
       role = "n8n (on-demand)";
       port = "127.0.0.1:5678";
       unit = "n8n.service";
     }
     {
+      group = "services";
       route = "open-webui.${domain}";
       role = "Open-WebUI (on-demand)";
       port = "127.0.0.1:7777";
@@ -153,6 +160,7 @@
   appServices = lib.concatMap (app:
     [
       {
+        group = "apps";
         route = app.apiHost;
         role = "GWA API (${app.name})";
         port = "127.0.0.1:${toString app.httpPort}";
@@ -160,6 +168,7 @@
       }
     ]
     ++ lib.mapAttrsToList (host: port: {
+      group = "apps";
       route = host;
       role = "Custom (${app.name})";
       port = "127.0.0.1:${toString port}";

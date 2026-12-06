@@ -176,7 +176,17 @@ def main [
             } else {
                 $rpi5.units | get -o $s.unit | default "unknown"
             }
-            let group = if $s.unit == "-" { "apps" } else { "infra" }
+            let group = (
+                $s.group? | default (
+                    if $s.unit == "-" {
+                        "apps"
+                    } else if ($s.role | str contains "on-demand") {
+                        "services"
+                    } else {
+                        "core"
+                    }
+                )
+            )
             {group: $group, route: $s.route, role: $s.role, port: $s.port, state: $state, listening: $listening}
         }
     )
@@ -190,7 +200,8 @@ def main [
     render_host_card $m $rpi5 $plain
 
     let width = ([100 ((term size).columns? | default 120)] | math max)
-    render_route_table "Core Infrastructure" ($rows | where group == "infra") $width $plain
+    render_route_table "Core Infrastructure" ($rows | where group == "core") $width $plain
+    render_route_table "Services" ($rows | where group == "services") $width $plain
     render_route_table "GWA Apps" ($rows | where group == "apps") $width $plain
 }
 
