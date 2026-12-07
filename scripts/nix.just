@@ -24,3 +24,8 @@ clean:
 [group("NixOS")]
 list-gen:
     nixos-rebuild list-generations --flake .
+
+[doc("Fastfetch-styled dynamic disk usage audit")]
+[group("NixOS")]
+disk *args:
+    nu src/home/shell/scripts/diskfetch.nu {{ args }}
