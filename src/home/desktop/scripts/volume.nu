@@ -41,7 +41,7 @@ def main [
     } else if $mute or $toggle {
         run_silent { swayosd-client --output-volume mute-toggle }
     } else if $set != null {
-        run_silent { swayosd-client --output-volume ($set) }
+        run_silent { wpctl set-volume @DEFAULT_AUDIO_SINK@ ($"($set)%") }
     } else {
         get_waybar
     }

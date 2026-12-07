@@ -6,6 +6,10 @@
       nvidia = {
         open = true;
         package = config.boot.kernelPackages.nvidiaPackages.stable;
+        powerManagement = {
+          enable = true;
+          finegrained = true;
+        };
       };
     };
 

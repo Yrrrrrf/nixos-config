@@ -1,11 +1,13 @@
 {inputs, ...}: {
-  flake.homeModules.shell = {...}: {
+  flake.homeModules.shell = {pkgs, ...}: {
     imports = [
       # inputs.agenix.homeManagerModules.default
       # Add nu shell module as default shell
       inputs.self.homeModules.nushell
       inputs.self.homeModules.scripts
     ];
+
+    home.packages = [pkgs.libsecret];
 
     programs = {
       # Enable companion tools for the shell

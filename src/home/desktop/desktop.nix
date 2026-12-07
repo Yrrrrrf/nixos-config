@@ -43,6 +43,8 @@
 
     services.swayosd.enable = true;
 
+    home.sessionVariables.NIXOS_OZONE_WL = "1";
+
     wayland.windowManager.hyprland = {
       enable = true;
       extraConfig = theme.apply (builtins.readFile ./hyprland.lua);

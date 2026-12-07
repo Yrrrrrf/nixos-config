@@ -6,6 +6,7 @@
 
     # --- Nix and System Management ---
     nix.settings = {
+      auto-optimise-store = true;
       extra-substituters = [
         "https://walker-git.cachix.org"
         "https://nixos-raspberrypi.cachix.org"

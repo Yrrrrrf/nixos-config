@@ -111,7 +111,8 @@ export def main [
         }
         let env_content = ($keys | each {|k| $"($k)=(secretspec get $k)" } | str join "\n")
         $"($env_content)\n" | save -f .env
-        print $"✓ Exported ($keys | length) secrets to .env"
+        ^chmod 600 .env
+        print $"✓ Exported ($keys | length) secrets to .env (0600)"
         return
     }
 

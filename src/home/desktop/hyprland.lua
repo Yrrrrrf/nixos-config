@@ -149,7 +149,7 @@ hl.config({
     input = {
         kb_layout  = "us, us",
         kb_variant = ", intl",
-        kb_options = "caps:swapescape,grp:super_escape_toggle",
+        kb_options = "caps:swapescape",
 
         follow_mouse = true,
         sensitivity  = 0,
