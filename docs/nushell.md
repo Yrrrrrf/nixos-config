@@ -1,7 +1,8 @@
 # Nushell Standards & Gotchas (for LLM editors)
 
-> Target Nushell **0.112.2**. Reader is a model editing `.nu` files in this repo. Optimize for
+> Target Nushell **0.116+** (`0.116.1` on `g14`). Reader is a model editing `.nu` files in this repo. Optimize for
 > not-breaking-the-config over prose. Every rule here came from a real failure or the official docs.
+> Note: `str downcase` / `str upcase` are deprecated since 0.114 — use `str lowercase` / `str uppercase`.
 
 ## Inspect the live config surface first
 
