@@ -6,7 +6,7 @@ def pick []: nothing -> string {
     "Logout\nSuspend\nReboot\nShutdown" | walker --dmenu --placeholder "Power:" | str trim
 }
 def dispatch [action: string]: nothing -> nothing { match $action {
-    "Logout" => { run_silent { hyprctl dispatch exit } }
+    "Logout" => { run_silent { uwsm stop } }
     "Suspend" => { run_silent { systemctl suspend } }
     "Reboot" => { run_silent { systemctl reboot } }
     "Shutdown" => { run_silent { systemctl poweroff } }
