@@ -23,6 +23,7 @@ local internalOutput = "eDP-1"
 local mainWorkspaceCount = 10
 local externalWorkspace = "name:Z"
 local laptopScratch = "special:magic"
+local laptopScratch2 = "special:magic2"
 
 hl.monitor({ output = internalOutput, mode = "2560x1600@165", position = "0x0", scale = 1 })
 -- Any external screen (HDMI-A-1 on the dGPU, DP-1..DP-8 via USB-C on the iGPU):
@@ -35,6 +36,7 @@ for i = 1, mainWorkspaceCount do
     hl.workspace_rule({ workspace = tostring(i), monitor = internalOutput, default = i == 1 })
 end
 hl.workspace_rule({ workspace = laptopScratch, monitor = internalOutput })
+hl.workspace_rule({ workspace = laptopScratch2, monitor = internalOutput })
 
 
 -------------------------------
@@ -291,7 +293,12 @@ local function configure_external_workspace()
   local external = external_monitor()
   if not external then return end
 
-  hl.workspace_rule({ workspace = externalWorkspace, monitor = external.name, default = true, persistent = true })
+  hl.workspace_rule({
+    workspace = externalWorkspace, monitor = external.name, default = true, persistent = true,
+    -- Borderless, square, gapless: apps fill the whole external screen.
+    border = false, rounding = false, decorate = false, shadow = false,
+    gaps_in = 0, gaps_out = 0,
+  })
   local previous = hl.get_active_monitor()
   local workspace = hl.get_workspace(externalWorkspace)
   if workspace and workspace.monitor ~= external then
@@ -311,7 +318,7 @@ local function configure_external_workspace()
   workspace = hl.get_workspace(externalWorkspace)
   for _, old in ipairs(hl.get_workspaces()) do
     if old.monitor == external and old ~= workspace then
-      if laptop and (is_main_workspace(old.id) or old.name == laptopScratch) then
+      if laptop and (is_main_workspace(old.id) or old.name == laptopScratch or old.name == laptopScratch2) then
         hl.dispatch(hl.dsp.workspace.move({ workspace = old, monitor = laptop.name }))
       elseif not old.special then
         move_windows_to_x(old)
@@ -334,6 +341,15 @@ hl.bind(chord("S"), function()
 end)
 hl.bind(chord("SHIFT + S"), function()
   if laptop_monitor() then hl.dispatch(hl.dsp.window.move({ workspace = laptopScratch })) end
+end)
+hl.bind(chord("X"), function()
+  local laptop = laptop_monitor()
+  if not laptop then return end
+  hl.dispatch(hl.dsp.focus({ monitor = laptop.name }))
+  hl.dispatch(hl.dsp.workspace.toggle_special("magic2"))
+end)
+hl.bind(chord("SHIFT + X"), function()
+  if laptop_monitor() then hl.dispatch(hl.dsp.window.move({ workspace = laptopScratch2 })) end
 end)
 hl.bind(chord("Z"), function()
   local external = external_monitor()

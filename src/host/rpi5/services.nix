@@ -69,7 +69,6 @@
       database.type = "sqlite3";
       settings = {
         server = {
-          DOMAIN = "git.yrrrrrf.dev";
           ROOT_URL = "https://git.yrrrrrf.dev/";
           HTTP_ADDR = "127.0.0.1";
           HTTP_PORT = 3001;

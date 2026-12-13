@@ -61,6 +61,14 @@ in {
             "pcie_brcmstb"
           ];
 
+          specialisation.linux-7.configuration = {
+            boot.kernelPackages = pkgs.linuxPackages_latest;
+            # The mainline BCM2712 device tree routes PCIe MSI through MIP.
+            boot.initrd.kernelModules = ["irq-bcm2712-mip"];
+            # The mainline kernel does not ship this Raspberry Pi vendor overlay.
+            hardware.raspberry-pi.config.all.dt-overlays.vc4-kms-v3d.enable = false;
+          };
+
           # Wired headless networking + key-only SSH.
           networking.useDHCP = lib.mkDefault true;
           networking.networkmanager.enable = false;

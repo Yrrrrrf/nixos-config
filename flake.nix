@@ -15,8 +15,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Keep nixos-raspberrypi's own nixpkgs so Pi 5 kernel/firmware hit nixos-raspberrypi.cachix.org
-    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
+    # develop tracks NixOS 26.11. Keep its own nixpkgs input for the Raspberry Pi cache.
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/develop";
 
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
