@@ -53,6 +53,7 @@
 
       # User assets
       "@wallpaper@" = "${user.wallpaper}";
+      "@wallpaperExternal@" = "${user.wallpaperExternal}";
       "@profileImg@" = "${user.profileImage}";
       "@user@" = user.username;
 

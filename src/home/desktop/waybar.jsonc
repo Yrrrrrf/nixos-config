@@ -1,4 +1,5 @@
 {
+	"output": "eDP-1",
 	"layer": "top",
 	"position": "top",
 	"height": 40,
@@ -28,10 +29,12 @@
 	},
 	"hyprland/workspaces": {
 		"format": "{id}",
+		"ignore-workspaces": ["^Z$"],
 		"on-click": "activate"
 	},
 	"hyprland/window": {
 		"format": "{title}",
+		"separate-outputs": true,
 		"max-length": 50
 	},
 	"cpu": {

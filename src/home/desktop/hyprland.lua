@@ -19,8 +19,22 @@ local menu        = "walker"
 ---- MONITORS ----
 ------------------
 
-hl.monitor({ output = "eDP-1",    mode = "2560x1600@165",  position = "0x0",    scale = 1 })
-hl.monitor({ output = "HDMI-A-1", mode = "3440x1440@100",  position = "0x-1440", scale = 1 })
+local internalOutput = "eDP-1"
+local mainWorkspaceCount = 10
+local externalWorkspace = "name:Z"
+local laptopScratch = "special:magic"
+
+hl.monitor({ output = internalOutput, mode = "2560x1600@165", position = "0x0", scale = 1 })
+-- Any external screen (HDMI-A-1 on the dGPU, DP-1..DP-8 via USB-C on the iGPU):
+-- pick only from the modes the monitor itself advertises (highest refresh rate),
+-- and place it centered above the laptop panel. No hard-coded port or size.
+hl.monitor({ output = "",      mode = "highrr",         position = "auto-center-up", scale = 1 })
+
+-- Bind each number explicitly so Hyprland skips it when assigning an output's default.
+for i = 1, mainWorkspaceCount do
+    hl.workspace_rule({ workspace = tostring(i), monitor = internalOutput, default = i == 1 })
+end
+hl.workspace_rule({ workspace = laptopScratch, monitor = internalOutput })
 
 
 -------------------------------
@@ -40,7 +54,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("uwsm app -- awww-daemon")
     hl.exec_cmd("uwsm app -- hypridle")
     hl.exec_cmd("uwsm app -- dunst")
-    hl.exec_cmd("awww img @wallpaper@")
+    hl.exec_cmd("awww img --outputs " .. internalOutput .. " @wallpaper@")
 end)
 
 
@@ -138,6 +152,14 @@ hl.config({
         force_default_wallpaper = -1,
         disable_hyprland_logo   = true,
     },
+    -- Move the cursor into a special workspace when it opens, so
+    -- follow_mouse does not pull focus back to the other screen.
+    cursor = {
+        warp_on_toggle_special = 1,
+    },
+    binds = {
+        window_direction_monitor_fallback = false,
+    },
 })
 
 
@@ -158,12 +180,6 @@ hl.config({
             natural_scroll = true,
         },
     },
-})
-
-hl.gesture({
-    fingers   = 3,
-    direction = "horizontal",
-    action    = "workspace",
 })
 
 hl.device({
@@ -222,24 +238,139 @@ for key, step in pairs(resize) do
   hl.bind(chord(key), hl.dsp.window.resize(step), { repeating = true })
 end
 
--- Workspaces 1-10 (focus + move).
-for i = 1, 10 do
-  local key = i % 10
-  hl.bind(chord(key),               hl.dsp.focus({ workspace = i }))
-  hl.bind(chord("SHIFT + " .. key), hl.dsp.window.move({ workspace = i }))
+local function laptop_monitor()
+  local monitor = hl.get_monitor(internalOutput)
+  if monitor and monitor.enabled then return monitor end
 end
 
--- Special workspaces (scratchpads): toggle + move.
-for key, name in pairs({ S = "magic", X = "scratch" }) do
-  hl.bind(chord(key),               hl.dsp.workspace.toggle_special(name))
-  hl.bind(chord("SHIFT + " .. key), hl.dsp.window.move({ workspace = "special:" .. name }))
+local function external_monitor()
+  for _, m in ipairs(hl.get_monitors()) do
+    if m.name ~= internalOutput and m.enabled and not m.is_mirror then
+      return m
+    end
+  end
 end
+
+local function is_main_workspace(id)
+  return id ~= nil and id >= 1 and id <= mainWorkspaceCount
+end
+
+for i = 1, mainWorkspaceCount do
+  local key = i % 10
+  hl.bind(chord(key), function()
+    if laptop_monitor() then hl.dispatch(hl.dsp.focus({ workspace = i })) end
+  end)
+  hl.bind(chord("SHIFT + " .. key), function()
+    if laptop_monitor() then hl.dispatch(hl.dsp.window.move({ workspace = i })) end
+  end)
+end
+
+local function cycle_main_workspace(step)
+  local monitor = hl.get_active_monitor()
+  if not monitor or monitor.name ~= internalOutput then return end
+
+  local current = monitor.active_workspace
+  if not current or not is_main_workspace(current.id) then return end
+
+  for offset = 1, mainWorkspaceCount - 1 do
+    local id = (current.id - 1 + step * offset) % mainWorkspaceCount + 1
+    if hl.get_workspace(id) then
+      hl.dispatch(hl.dsp.focus({ workspace = id }))
+      return
+    end
+  end
+end
+
+local function move_windows_to_x(workspace)
+  for _, window in ipairs(hl.get_workspace_windows(workspace)) do
+    hl.dispatch(hl.dsp.window.move({ window = window, workspace = externalWorkspace, follow = false }))
+  end
+end
+
+local function configure_external_workspace()
+  local external = external_monitor()
+  if not external then return end
+
+  hl.workspace_rule({ workspace = externalWorkspace, monitor = external.name, default = true, persistent = true })
+  local previous = hl.get_active_monitor()
+  local workspace = hl.get_workspace(externalWorkspace)
+  if workspace and workspace.monitor ~= external then
+    hl.dispatch(hl.dsp.workspace.move({ workspace = workspace, monitor = external.name }))
+  end
+  if not workspace or external.active_workspace ~= workspace then
+    hl.dispatch(hl.dsp.focus({ workspace = externalWorkspace }))
+  end
+  local overlay = external.active_special_workspace
+  if overlay then
+    hl.dispatch(hl.dsp.focus({ monitor = external.name }))
+    hl.dispatch(hl.dsp.workspace.toggle_special(overlay.name:sub(#"special:" + 1)))
+  end
+
+  -- Reconcile assignments from the previous config, including an open scratchpad.
+  local laptop = laptop_monitor()
+  workspace = hl.get_workspace(externalWorkspace)
+  for _, old in ipairs(hl.get_workspaces()) do
+    if old.monitor == external and old ~= workspace then
+      if laptop and (is_main_workspace(old.id) or old.name == laptopScratch) then
+        hl.dispatch(hl.dsp.workspace.move({ workspace = old, monitor = laptop.name }))
+      elseif not old.special then
+        move_windows_to_x(old)
+      end
+    end
+  end
+  local legacy = hl.get_workspace("special:scratch")
+  if legacy then move_windows_to_x(legacy) end
+
+  if previous and previous ~= hl.get_active_monitor() then
+    hl.dispatch(hl.dsp.focus({ monitor = previous.name }))
+  end
+end
+
+hl.bind(chord("S"), function()
+  local laptop = laptop_monitor()
+  if not laptop then return end
+  hl.dispatch(hl.dsp.focus({ monitor = laptop.name }))
+  hl.dispatch(hl.dsp.workspace.toggle_special("magic"))
+end)
+hl.bind(chord("SHIFT + S"), function()
+  if laptop_monitor() then hl.dispatch(hl.dsp.window.move({ workspace = laptopScratch })) end
+end)
+hl.bind(chord("Z"), function()
+  local external = external_monitor()
+  if not external then return end
+  local target = external
+  if hl.get_active_monitor() == external then target = laptop_monitor() end
+  if target then hl.dispatch(hl.dsp.focus({ monitor = target.name })) end
+end)
+hl.bind(chord("SHIFT + Z"), function()
+  if external_monitor() then
+    hl.dispatch(hl.dsp.window.move({ workspace = externalWorkspace, follow = false }))
+  end
+end)
+
+hl.on("config.reloaded", configure_external_workspace)
+hl.on("monitor.removed", configure_external_workspace)
+hl.on("monitor.added", function(m)
+  configure_external_workspace()
+  -- Give awww-daemon time to discover the new output.
+  pcall(function()
+    hl.exec_cmd("sh -c 'sleep 1; awww img --outputs " .. m.name .. " @wallpaperExternal@'")
+  end)
+end)
 
 -- Mouse: workspace scroll + drag.
-hl.bind(chord("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(chord("mouse_up"),   hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(chord("mouse_down"), function() cycle_main_workspace(1) end)
+hl.bind(chord("mouse_up"),   function() cycle_main_workspace(-1) end)
 hl.bind(chord("mouse:272"),  hl.dsp.window.drag(), { mouse = true })
 -- hl.bind(chord("mouse:273"), hl.dsp.window.move_resize(), { mouse = true })
+
+for direction, step in pairs({ left = 1, right = -1 }) do
+  hl.gesture({ fingers = 3, direction = direction, action = {
+    finish = function(event)
+      if not event.cancelled then cycle_main_workspace(step) end
+    end,
+  } })
+end
 
 -- Hardware keys: locked + repeating, no mod prefix.
 local hw_flags = { locked = true, repeating = true }
