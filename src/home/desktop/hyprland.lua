@@ -56,7 +56,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("uwsm app -- awww-daemon")
     hl.exec_cmd("uwsm app -- hypridle")
     hl.exec_cmd("uwsm app -- dunst")
-    hl.exec_cmd("awww img --outputs " .. internalOutput .. " @wallpaper@")
+    hl.exec_cmd("sh -c 'for _ in 1 2 3 4 5; do awww query >/dev/null 2>&1 && break; sleep 0.3; done; awww img --outputs " .. internalOutput .. " @wallpaper@'")
 end)
 
 
@@ -369,8 +369,9 @@ hl.on("monitor.removed", configure_external_workspace)
 hl.on("monitor.added", function(m)
   configure_external_workspace()
   -- Give awww-daemon time to discover the new output.
+  local img = (m.name == internalOutput) and "@wallpaper@" or "@wallpaperExternal@"
   pcall(function()
-    hl.exec_cmd("sh -c 'sleep 1; awww img --outputs " .. m.name .. " @wallpaperExternal@'")
+    hl.exec_cmd("sh -c 'sleep 1; awww img --outputs " .. m.name .. " " .. img .. "'")
   end)
 end)
 
