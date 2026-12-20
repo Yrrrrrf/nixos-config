@@ -34,6 +34,10 @@ ssh rpi5-wan   # Remote anywhere via Cloudflare Tunnel (ssh.yrrrrrf.dev)
 
 ## 3. `homelab` CLI Cheat Sheet (on `g14`)
 
+New GWA products use [single-origin manifests](./architecture.md#current-gwa-template).
+For `--server`, deploy the extracted server bundle with its shared configuration.
+The transfer excludes local credentials, runtime state and dependency directories.
+
 Source: [`src/host/g14/scripts/homelab.nu`](../src/host/g14/scripts/homelab.nu). Reads `~/.config/homelab/services.json`, which Nix generates directly from [`src/host/rpi5/apps.nix`](../src/host/rpi5/apps.nix) (zero drift).
 
 | Command | Purpose |

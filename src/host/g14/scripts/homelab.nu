@@ -213,9 +213,9 @@ def "main apps" []: nothing -> nothing {
     let rows = (
         $m.apps | each {|a|
             let web = ($a.surfaces | each {|s|
-                {App: $a.name, Kind: $"web/($s.name)", URL: $"https://($s.host)", Port: "-", DeployDir: $s.wwwDir}
+                {App: $a.name, Kind: $"web/($s.name)", URL: $"https://($s.host)($s.path? | default "")", Port: "-", DeployDir: $s.wwwDir}
             })
-            let api = [{App: $a.name, Kind: "api", URL: $"https://($a.apiHost)", Port: $":($a.httpPort)", DeployDir: $a.appDir}]
+            let api = [{App: $a.name, Kind: "api", URL: $"https://($a.apiHost)($a.apiPrefix? | default "")", Port: $":($a.httpPort)", DeployDir: $a.appDir}]
             let extra = ($a.extraRoutes | transpose host port | each {|r|
                 {App: $a.name, Kind: "custom", URL: $"https://($r.host)", Port: $":($r.port)", DeployDir: "-"}
             })
@@ -280,13 +280,13 @@ def "main deploy" [
     let m = (load_manifest)
     let targets = if $server {
         $m.apps | each {|a|
-            {label: $"($a.name) [server] -> ($a.appDir)", app: $a.name, surface: "server", dest: $a.appDir, url: $"https://($a.apiHost)"}
+            {label: $"($a.name) [server] -> ($a.appDir)", app: $a.name, surface: "server", dest: $a.appDir, url: $"https://($a.apiHost)($a.apiPrefix? | default "")"}
         }
     } else {
         let app_targets = (
             $m.apps | each {|a|
                 $a.surfaces | each {|s|
-                    {label: $"($a.name)/($s.name) -> ($s.wwwDir) · https://($s.host)", app: $a.name, surface: $s.name, dest: $s.wwwDir, url: $"https://($s.host)"}
+                    {label: $"($a.name)/($s.name) -> ($s.wwwDir) · https://($s.host)($s.path? | default "")", app: $a.name, surface: $s.name, dest: $s.wwwDir, url: $"https://($s.host)($s.path? | default "")"}
                 }
             } | flatten
         )
@@ -311,9 +311,23 @@ def "main deploy" [
         error make {msg: "Specify <app> [surface], or install gum for interactive selection."}
     }
 
+    if $server {
+        let product = ($m.apps | where name == $chosen.app | first)
+        if ($product.apiPrefix? | is-not-empty) {
+            let file = ($src | path join deploy.toml)
+            if not ($file | path exists) or not ($src | path join server justfile | path exists) or not ($src | path join config resolve.ts | path exists) {
+                error make {msg: "Use the extracted just server-bundle directory with deploy.toml, config/ and server/."}
+            }
+            let spec = (open $file)
+            if $spec.host != $product.name or $spec.domain != $m.domain or $spec.prod.http != $product.httpPort or $spec.prod.db? != $product.dbPort or $spec.prod.grpc? != $product.grpcPort or ($spec.apps | columns) != ($product.surfaces | get name) {
+                error make {msg: "Server bundle differs from the Pi registry. Check the target and regenerate the product manifest."}
+            }
+        }
+    }
     banner $"Deploy · ($chosen.app)/($chosen.surface) → ($host):($chosen.dest)" false
     let flags = (["-az" "--delete" "--human-readable" "--stats"] | append (if $dry_run { ["--dry-run"] } else { [] }))
-    ^rsync ...$flags $"($src)/" $"($host):($chosen.dest)/"
+    let protected = if $server { ["--exclude=.env" "--exclude=.state" "--exclude=target" "--exclude=node_modules" "--exclude=.git"] } else { [] }
+    ^rsync ...$flags ...$protected $"($src)/" $"($host):($chosen.dest)/"
     if not $dry_run {
         if (which gum | length) > 0 {
             ^gum style --foreground 42 --bold $"✓ Deployed to ($chosen.dest) · Live at ($chosen.url)" | print

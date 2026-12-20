@@ -1,0 +1,12 @@
+{
+  "name": "yessyfy",
+  "host": "yessyfy.yrrrrrf.dev",
+  "surfaces": [
+    "main",
+    "vision"
+  ],
+  "apiPrefix": "/api",
+  "httpPort": 8280,
+  "grpcPort": 52051,
+  "dbPort": 8200
+}

@@ -1,13 +1,13 @@
 # src/host/rpi5/apps.nix — Single source of truth for rpi5 infra & GWA apps.
 #
-# Adding a new GWA app is 1-3 lines in `apps` below. From that single record,
+# Add products/<name>.json from the template’s `just pi-manifest`. From that record,
 # Nix automatically generates:
 #   - services.cloudflared ingress rules (HTTPS + WSS /ws)
 #   - services.caddy SPA virtual hosts on 127.0.0.1:8080
 #   - systemd.tmpfiles.rules for /srv/www/<app>-<surface> & /srv/apps/<app>
 #   - ~/.config/homelab/services.json on g14 (consumed by `homelab`)
 #
-# Optional per-app overrides (only needed when breaking convention):
+# Legacy per-app overrides (only needed when breaking convention):
 #   apiHost      = "custom-api.yrrrrrf.dev";        # default: <app>-api.<domain>
 #   surfaceHosts = { main = "custom.yrrrrrf.dev"; }; # default: <app>.<domain> / <app>-<surface>.<domain>
 #   surfaces     = [];                              # API-only app (no static SPA)
@@ -19,21 +19,40 @@
   lanIp = "192.168.100.167";
   caddyPort = 8080;
 
-  apps = {
-    openhaus = {
-      httpPort = 8180;
-      dbPort = 8100;
-      surfaces = ["main" "vision"];
-    };
-    yessyfy = {
-      httpPort = 8280;
-      dbPort = 8200;
-      surfaces = ["main" "vision"];
-    };
-  };
+  # New single-origin products come from "just pi-manifest". Keep existing
+  # host-per-surface products working until each one is explicitly migrated.
+  productsDir = ./products;
+  files =
+    if builtins.pathExists productsDir
+    then builtins.readDir productsDir
+    else {};
+  products = builtins.listToAttrs (map (file: let
+    spec = builtins.fromJSON (builtins.readFile (productsDir + "/${file}"));
+    label = s: builtins.match "[a-z]([a-z0-9-]*[a-z0-9])?" s != null;
+  in
+    assert lib.assertMsg (file
+      == "${spec.name}.json"
+      && label spec.name
+      && spec.host == "${spec.name}.${domain}"
+      && spec.apiPrefix == "/api"
+      && spec.surfaces != []
+      && lib.all label spec.surfaces
+      && lib.allUnique spec.surfaces
+      && !(builtins.elem "api" spec.surfaces))
+    "Invalid GWA product ${file}";
+      lib.nameValuePair spec.name spec)
+  (builtins.filter (f: files.${f} == "regular" && lib.hasSuffix ".json" f) (builtins.attrNames files)));
+  legacy = {};
+
+  apps = assert lib.assertMsg (lib.intersectLists (builtins.attrNames legacy) (builtins.attrNames products) == [])
+  "Remove the old app entry when migrating a product";
+    legacy // products;
 
   surfaceHost = name: spec: surface:
-    (spec.surfaceHosts or {}).${surface}
+    (spec.surfaceHosts or {
+      }).${
+      surface
+    }
     or (
       if surface == "main"
       then "${name}.${domain}"
@@ -42,21 +61,71 @@
 
   expandApp = name: spec: let
     surfaces = spec.surfaces or ["main"];
-    apiHost = spec.apiHost or "${name}-api.${domain}";
+    apiPrefix = spec.apiPrefix or "";
+    apiHost = spec.host or (spec.apiHost or "${name}-api.${domain}");
     extraRoutes = spec.extraRoutes or {};
   in {
-    inherit name apiHost extraRoutes;
+    inherit name apiHost apiPrefix extraRoutes;
+    grpcPort = spec.grpcPort or null;
     httpPort = spec.httpPort;
     dbPort = spec.dbPort or null;
-    surfaces = map (s: {
-      name = s;
-      host = surfaceHost name spec s;
-      wwwDir = "/srv/www/${name}-${s}";
-    }) surfaces;
+    surfaces =
+      map (s: {
+        name = s;
+        host = spec.host or (surfaceHost name spec s);
+        path =
+          if apiPrefix == ""
+          then ""
+          else "/${s}/";
+        wwwDir = "/srv/www/${name}-${s}";
+      })
+      surfaces;
     appDir = "/srv/apps/${name}";
   };
 
-  expandedApps = lib.mapAttrsToList expandApp apps;
+  expanded = lib.mapAttrsToList expandApp apps;
+  ports =
+    [caddyPort 22 3000 3001 5678 7777 9090 20241]
+    ++ lib.concatMap
+    (a: lib.filter (p: p != null) ([a.httpPort a.dbPort a.grpcPort] ++ builtins.attrValues a.extraRoutes))
+    expanded;
+  hosts = a:
+    [a.apiHost]
+    ++ builtins.attrNames a.extraRoutes
+    ++ lib.optionals (a.apiPrefix == "") (map (s: s.host) a.surfaces);
+  expandedApps = assert lib.assertMsg (lib.allUnique (lib.concatMap (a: map (s: s.wwwDir) a.surfaces) expanded))
+  "GWA static deployment directory conflict";
+  assert lib.assertMsg (lib.allUnique ports && lib.all (p: builtins.isInt p && p > 0 && p <= 65535) ports)
+  "GWA loopback port conflict or invalid port";
+  assert lib.assertMsg (lib.allUnique (["api.${domain}"] ++ dnsHostnames)) "GWA hostname conflict"; expanded;
+
+  mkProductVhost = app: ''
+    bind 127.0.0.1
+    encode gzip
+    redir / ${(builtins.head app.surfaces).path} 308
+    @backend path ${app.apiPrefix} ${app.apiPrefix}/*
+    handle @backend {
+      uri strip_prefix ${app.apiPrefix}
+      reverse_proxy 127.0.0.1:${toString app.httpPort}
+    }
+    ${lib.concatMapStringsSep "\n" (s: ''
+        redir /${s.name} ${s.path} 308
+        handle_path ${s.path}* {
+          root * ${s.wwwDir}
+          @navigation {
+            not path /assets/* /_app/* /version.json
+            header Accept *text/html*
+            not file {path}
+          }
+          rewrite @navigation /index.html
+          file_server
+        }
+      '')
+      app.surfaces}
+    handle {
+      respond 404
+    }
+  '';
 
   mkSpaVhost = rootDir: ''
     bind 127.0.0.1
@@ -68,24 +137,40 @@
 
   appIngress = lib.foldl' (acc: app:
     acc
-    // {
-      ${app.apiHost} = "http://127.0.0.1:${toString app.httpPort}";
-    }
-    // (lib.mapAttrs (_: port: "http://127.0.0.1:${toString port}") app.extraRoutes)
-    // builtins.listToAttrs (map (s: {
-        name = s.host;
-        value = "http://127.0.0.1:${toString caddyPort}";
-      })
-      app.surfaces)) {}
+    // (
+      if app.apiPrefix != ""
+      then
+        {
+          ${app.apiHost} = "http://127.0.0.1:${toString caddyPort}";
+        }
+        // (lib.mapAttrs (_: port: "http://127.0.0.1:${toString port}") app.extraRoutes)
+      else
+        {
+          ${app.apiHost} = "http://127.0.0.1:${toString app.httpPort}";
+        }
+        // (lib.mapAttrs (_: port: "http://127.0.0.1:${toString port}") app.extraRoutes)
+        // builtins.listToAttrs (map (s: {
+            name = s.host;
+            value = "http://127.0.0.1:${toString caddyPort}";
+          })
+          app.surfaces)
+    )) {}
   expandedApps;
 
   appVhosts = lib.foldl' (acc: app:
     acc
-    // builtins.listToAttrs (map (s: {
-        name = "http://${s.host}:${toString caddyPort}";
-        value.extraConfig = mkSpaVhost s.wwwDir;
-      })
-      app.surfaces)) {}
+    // (
+      if app.apiPrefix != ""
+      then {
+        "http://${app.apiHost}:${toString caddyPort}".extraConfig = mkProductVhost app;
+      }
+      else
+        builtins.listToAttrs (map (s: {
+            name = "http://${s.host}:${toString caddyPort}";
+            value.extraConfig = mkSpaVhost s.wwwDir;
+          })
+          app.surfaces)
+    )) {}
   expandedApps;
 
   landingVhosts = {
@@ -161,7 +246,7 @@
     [
       {
         group = "apps";
-        route = app.apiHost;
+        route = app.apiHost + app.apiPrefix;
         role = "GWA API (${app.name})";
         port = "127.0.0.1:${toString app.httpPort}";
         unit = "-";
@@ -173,7 +258,8 @@
       role = "Custom (${app.name})";
       port = "127.0.0.1:${toString port}";
       unit = "-";
-    }) app.extraRoutes)
+    })
+    app.extraRoutes)
   expandedApps;
 
   dnsHostnames =
@@ -186,7 +272,7 @@
       "n8n.${domain}"
       "open-webui.${domain}"
     ]
-    ++ lib.concatMap (app: [app.apiHost] ++ (builtins.attrNames app.extraRoutes) ++ map (s: s.host) app.surfaces) expandedApps;
+    ++ lib.concatMap hosts expanded;
 in {
   options.flake.lib.rpi5 = lib.mkOption {
     type = lib.types.lazyAttrsOf lib.types.raw;

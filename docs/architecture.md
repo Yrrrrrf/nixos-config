@@ -10,7 +10,48 @@
 
 ---
 
-## 1. End-State Topology
+## Current GWA template
+
+The template's `src/deploy.toml` owns the product hostname, ordered surfaces,
+service switches and published ports. The g14 builds static apps, runs integration
+tests and exports the nonsecret Pi registry record. Production uses one origin
+per product (both OpenHaus and Yessyfy are now migrated to `products/*.json`).
+
+| Request | Development | Pi |
+| --- | --- | --- |
+| `/<name>/` | Vite on the app's port | Caddy serves `/srv/www/<host>-<name>/` |
+| `/api/health`, `/api/ready` | Vite to dev HTTP | Caddy to prod HTTP |
+| `/api/ws` | Vite WS upgrade | Cloudflare and Caddy WS upgrade |
+| `/` | Open an app's dev URL | Redirect to first listed surface |
+
+The tunnel points the product hostname to Caddy on loopback. Both proxies
+strip the API prefix. Database and gRPC listeners remain private on the Pi.
+Caddy serves browser navigation from the app index and returns 404 for missing
+assets. The server still uses a machine credential. Keep it out of browser builds.
+
+### Register and stage a product
+
+1. From the template root, run `just pi-manifest`. Save the output as
+   `/etc/nixos/src/host/rpi5/products/<host>.json`. Create the directory when
+   needed and include new records in Git for flake evaluation. Regenerate on
+   changes and review the diff. Remove a matching `legacy` entry in the same change.
+2. Evaluate both systems, review `homelab apps` after updating g14, then use
+   `homelab sync --test` to test the Pi before activation. Review DNS changes.
+3. Use `just client::build` and deploy each `src/client/web/build/<name>/<version>/spa/`
+   to its registered surface. Use `just server-bundle` and extract the archive
+   into a fresh local directory before `homelab deploy <directory> <host> --server`.
+   The target contains `deploy.toml`, `config/` and `server/`. Run the server
+   recipes from `/srv/apps/<host>/server`. Provision credentials on the Pi.
+4. Verify the deployed app base, deep links, API health and socket upgrade.
+   The source bundle still requires an ARM64 build and production activation.
+   Back up data before upgrading. A transfer alone does not restart the engine.
+
+## Legacy separate-host deployments
+
+The sections below describe the earlier target and the existing legacy records.
+Their API hostnames, paths and client settings do not apply to new manifests.
+
+### 1. End-State Topology
 
 Every GWA product shares the same 3-tier topology:
 
@@ -33,7 +74,7 @@ Application components, stores, DTO schemas, SurrealQL definitions, and Rust log
 
 ---
 
-## 2. Local Dev (`g14`) vs. Production (`rpi5`)
+### 2. Local Dev (`g14`) vs. Production (`rpi5`)
 
 ```mermaid
 flowchart TB
@@ -73,7 +114,7 @@ flowchart TB
 
 ---
 
-## 3. Subdomain, Port & Security Rules
+### 3. Subdomain, Port & Security Rules
 
 > [!IMPORTANT]
 > **Cloudflare Free Universal SSL Rule:** Always use **single-level** subdomains (`<app>-api.yrrrrrf.dev`, **never** `<app>.api.yrrrrrf.dev`). Cloudflare's free wildcard cert only covers `*.yrrrrrf.dev`.
@@ -86,7 +127,7 @@ flowchart TB
 
 ---
 
-## 4. End-to-End Deploy Workflow (`g14` → `rpi5`)
+### 4. Legacy deploy workflow (`g14` → `rpi5`)
 
 ### Adding a new GWA app
 1. Add 1–4 lines to `apps` in [`src/host/rpi5/apps.nix`](../src/host/rpi5/apps.nix) (with optional `apiHost`, `surfaceHosts`, `surfaces = []`, or `extraRoutes` for custom ports).

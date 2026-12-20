@@ -1,0 +1,12 @@
+{
+  "name": "openhaus",
+  "host": "openhaus.yrrrrrf.dev",
+  "surfaces": [
+    "main",
+    "vision"
+  ],
+  "apiPrefix": "/api",
+  "httpPort": 8180,
+  "grpcPort": 51051,
+  "dbPort": 8100
+}
